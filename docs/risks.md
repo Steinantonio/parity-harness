@@ -1,0 +1,52 @@
+# Risk register
+
+- **Status:** living document
+- **Owner:** orchestrator
+- **Last updated:** 2026-11-21
+
+Scoring: **L** = likelihood (1 low, 3 high), **I** = impact (1 low, 3 high). A risk with L×I ≥ 6 needs a
+named mitigation and a trigger.
+
+| ID | Risk | L | I | Mitigation | Trigger | Owner |
+|---|---|---|---|---|---|---|
+| R-01 | **False confidence**: a green suite is read as "correct" | 3 | 3 | README and report distinguish "matched" from "proven"; contract is external; negative controls | A user says "certified" | architect |
+| R-02 | **Unicode/locale flakiness**: passes on one machine, fails on another | 3 | 3 | NFC default; UTF-8 forced; tr-TR, `ß`, emoji and combining-mark cases; Windows + Linux CI | A case fails only on one OS | conformance engineer |
+| R-03 | **Float drift**: ranking unchanged, arithmetic changed | 2 | 2 | Ordering-only default; `tolerance` per case; mutant for the tolerance comparator | A constant change passes silently | conformance engineer |
+| R-04 | **Process hangs or zombies** | 2 | 3 | Timeout, kill process tree, stderr tail, `worker-timeout` case | CI hangs > timeout + 2 s | conformance engineer |
+| R-05 | **Scope creep**: N languages × M transports before the core is boring | 3 | 3 | v0.1 = stdio + Python/Node; HTTP/MCP only in SPEC-002 | A PR adds a transport before AC-001-12 | architect |
+| R-06 | **Security/trust**: `parity.yaml` runs arbitrary commands | 2 | 3 | Print the command; `--yes` required for new workers; no auto-run from untrusted repos | A config from a stranger is executed | architect |
+| R-07 | **Adoption**: "another test framework" | 3 | 3 | One-command demo; JUnit/SARIF; integrate, do not replace; five-minute path | 10 conversations, 0 installs | orchestrator |
+| R-08 | **Maintenance**: every language/toolchain combination | 2 | 3 | Small core; worker protocol; plugin API later; no vendored SDKs | A bug requires a language-specific patch | architect |
+| R-09 | **Naming/positioning**: confused with Pact/Specmatic/serify | 2 | 2 | "Algorithmic parity, not API schema"; explicit related-work section | A reviewer asks "isn't this Pact?" | orchestrator |
+| R-10 | **Hand-derived vectors are laborious** | 3 | 2 | `init` scaffolds; `note` required; `reference` mode labeled; review checklist | Cases are copied from output without review | conformance engineer |
+| R-11 | **Windows encoding** (cp1252) | 3 | 2 | Force UTF-8; windows-latest job; BOM/CRLF fixtures | A case passes on Linux, fails on Windows | conformance engineer |
+| R-12 | **License/monetization conflict** | 1 | 2 | MIT core; commercial support/audit is separate; no open-core bait-and-switch | A paid feature is needed to run the demo | orchestrator |
+| R-13 | **Platform risk** if published as a skill/MCP tool | 2 | 2 | Own repo + own CLI; marketplaces are distribution, not the product | A marketplace changes its payout rules | orchestrator |
+| R-14 | **Liability** if used as an audit/certification | 2 | 3 | "Agreement, not correctness"; contract limits liability; no "certified" badge | A client asks for a guarantee | orchestrator |
+
+## Top three, in plain language
+
+### R-01 — The green light problem
+
+The harness can only prove that implementations agree with a contract. If the contract is wrong, the suite is
+green and the product is wrong. Every surface says this. The report has three states — `matched`,
+`diverged`, `not proven` — and no "correct" state.
+
+### R-02 — The machine problem
+
+Unicode is where "same input" stops being obvious. `I` lowercases to `i` in English and `ı` in Turkish;
+`ß` does not become `ss`; an emoji is a surrogate pair; `é` can be one code point or two. The harness
+normalizes NFC by default and tests the ugly cases on both OSes. It does not pretend the problem is solved.
+
+### R-07 — The adoption problem
+
+A tool that requires a new config, a new protocol and a new CI step has three adoption barriers. The
+mitigation is not marketing; it is a five-minute demo, a JUnit report that fits the existing test UI, and a
+worker example in a language the user already has. If the first ten conversations do not produce an install,
+the problem is the onboarding, not the idea.
+
+## Risk review cadence
+
+- Every spec change re-reads this table.
+- Every release closes or re-scores the risks it touched.
+- A risk that materializes becomes an issue with the reproduction and the mitigation that failed.

@@ -1,0 +1,196 @@
+# SPEC-001 — Harness core
+
+- **Status:** draft
+- **Owner:** architect
+- **Requirements:** R-01…R-08
+- **ADRs:** 0001, 0002, 0003, 0004
+- **Contract impact:** defines the v0.1 config schema, worker protocol and case schema
+- **Last updated:** 2026-11-21
+
+## 1. Problem
+
+There is no small, language-agnostic tool that takes a contract, a set of cases and two or more independent
+implementations, and proves they agree. The reference demo proves the pattern for one RAG contract, but its
+runner is hardcoded to two CLIs, `docId` and `k`.
+
+This spec defines the smallest harness that is useful to a stranger: one config file, one worker protocol,
+five comparators, four report formats, a version gate and a mutant mode.
+
+## 2. Scope
+
+**In scope (v0.1)**
+
+- `parity init` — scaffold a contract, two workers and three cases.
+- `parity doctor` — check the environment, worker commands, encoding and config.
+- `parity run` — execute cases against every worker and compare.
+- `parity gate` — verify `contractVersion` agreement before running.
+- `parity mutant` — prove the suite can fail.
+- `parity explain <case>` — show the case, the comparator and the blind spot.
+- Config: `parity.yaml`; cases: `cases.json`.
+- Worker protocol: NDJSON over stdio; `describe` and `run`.
+- Comparators: `ids`, `exact`, `json-subset`, `tolerance`, `unordered-set`.
+- Reports: text (default), JSON, JUnit XML, SARIF.
+- Exit codes: 0 match, 1 divergence, 2 config/worker error, 3 version mismatch.
+- Windows and Linux; UTF-8 forced on worker stdio.
+
+**Out of scope (v0.1)**
+
+- HTTP and MCP transports (SPEC-002).
+- GitHub Action (SPEC-002).
+- Plugin API for third-party comparators/reporters (SPEC-003).
+- Case generation from a reference implementation (SPEC-003; `parity record`).
+- Parallel execution, sharding, retries.
+- A UI, dashboard or hosted service.
+- Performance benchmarking.
+
+## 3. Glossary
+
+See [`docs/glossary.md`](../../docs/glossary.md). Key terms: **contract**, **worker**, **case**,
+**comparator**, **expectation**, **mutant**, **gate**.
+
+## 4. User stories
+
+| ID | Story |
+|---|---|
+| US-001-01 | As a maintainer of two SDKs, I want one command that runs the same cases against both, so that I stop maintaining two test suites. |
+| US-001-02 | As a reviewer, I want a report that names the first diverging case and field, so that I can reproduce it without reading the harness. |
+| US-001-03 | As a platform engineer, I want a version gate that fails before any case runs, so that a half-applied contract change cannot masquerade as a ranking regression. |
+| US-001-04 | As a skeptic, I want to mutate one worker and watch the suite fail, so that I believe the green build means something. |
+| US-001-05 | As an OSS maintainer, I want to add a third worker in a language the harness does not import, so that contributors can use their own toolchain. |
+| US-001-06 | As a CI owner, I want a JUnit or SARIF report, so that failures appear where my team already looks. |
+| US-001-07 | As a newcomer, I want a five-minute demo with no keys, so that I can decide whether this is worth adopting. |
+
+## 5. Acceptance criteria
+
+### AC-001-01 — Init scaffolds a runnable project
+
+- **Given** an empty directory
+- **When** `parity init` runs
+- **Then** it creates `parity.yaml`, `cases.json`, `workers/python/worker.py`, `workers/node/worker.mjs`
+  and a `README.md` with the next command
+- **And** `parity run` in that directory exits `0` with at least three cases and two workers.
+
+### AC-001-02 — Same cases, every worker, same order
+
+- **Given** three workers and ten cases
+- **When** `parity run` executes
+- **Then** every worker receives the ten cases in file order
+- **And** the report contains thirty comparisons.
+
+### AC-001-03 — A divergence names the case and the field
+
+- **Given** two workers that disagree on case `tokenize-unicode`
+- **When** `parity run` executes
+- **Then** the exit code is `1`
+- **And** the report names the case id, both worker ids, the field and both values
+- **And** by default the run stops at the first divergence; `--all` runs every case and aggregates.
+
+### AC-001-04 — Version gate runs before cases
+
+- **Given** `contractVersion: 2` in `parity.yaml` and a worker that declares `1`
+- **When** `parity run` or `parity gate` executes
+- **Then** the exit code is `3`
+- **And** no case is executed
+- **And** the report names the config version and the worker version.
+
+### AC-001-05 — Comparators are explicit and validated
+
+- **Given** cases using `ids`, `exact`, `json-subset`, `tolerance` and `unordered-set`
+- **When** `parity run` executes
+- **Then** each comparator behaves as documented in `docs/comparators.md`
+- **And** an unknown comparator is a config error (exit `2`), never a silent pass.
+
+### AC-001-06 — Reports are consumable
+
+- **Given** a run with one divergence
+- **When** the user passes `--report json`, `--report junit` or `--report sarif`
+- **Then** each output validates against its consumer (JSON parse, JUnit schema, SARIF schema)
+- **And** the text report remains the default.
+
+### AC-001-07 — Mutant proves the suite can fail
+
+- **Given** a green suite
+- **When** `parity mutant --case tokenize-unicode --mutation lower-vs-invariant` executes
+- **Then** the harness runs a mutated worker (or mutates the comparison) and exits `0` only if the suite
+  reports a failure
+- **And** if the suite still passes, it exits `1` with `harness did not detect the mutation`.
+
+### AC-001-08 — Timeout and crash do not hang
+
+- **Given** a worker that sleeps beyond `timeout` or exits non-zero
+- **When** `parity run` executes
+- **Then** the harness kills the process tree within one second of the timeout
+- **And** reports `worker-error` with the worker id and the last 20 lines of stderr
+- **And** the command returns within `timeout + 2s`.
+
+### AC-001-09 — The comparison core is deterministic
+
+- **Given** the same config, cases and worker outputs
+- **When** `parity run` executes twice
+- **Then** the JSON report is byte-identical, except for fields explicitly documented as volatile
+- **And** the report contains no wall-clock timestamp by default.
+
+### AC-001-10 — UTF-8 and locale are explicit
+
+- **Given** a case with `Ação`, `straße`, Turkish `I/ı`, an emoji and CRLF line endings
+- **When** the suite runs on Windows and Linux
+- **Then** token lists and reports are identical
+- **And** the harness forces UTF-8 on worker stdio and documents the normalization rule.
+
+### AC-001-11 — Worker protocol is request/response
+
+- **Given** a worker that implements `describe` and `run`
+- **When** the harness starts it
+- **Then** `describe` returns `name`, `contractVersion` and `capabilities`
+- **And** each `run` request receives exactly one response with the same `id`, in order
+- **And** the harness never sends the next request before the previous response.
+
+### AC-001-12 — Five-minute demo
+
+- **Given** a clean clone with Python 3.12 and Node 22 installed
+- **When** the user runs `./scripts/demo.ps1` or `./scripts/demo.sh`
+- **Then** the demo runs ten cases against two workers, prints a green report and exits `0` in under five
+  minutes
+- **And** no network access and no secret are required.
+
+## 6. Rules and invariants
+
+- The harness never imports, links or reads the internals of a worker. The worker protocol is the only
+  integration surface.
+- Workers start in config order; cases run in file order.
+- A worker's stdout is protocol-only. Logs go to stderr. `--lenient-stdout` is an explicit opt-in.
+- The comparison core is pure: no clock, no network, no environment reads.
+- Every comparator has a documented blind spot in `docs/comparators.md`.
+- A case requires `expected` unless `compare: none` (used for error-only cases).
+- Errors compare codes, not human messages. A message change is not a divergence.
+- A `reference` expectation (generated from an implementation) is labeled and never the default.
+- A green run is only valid if the mutant suite has been run at least once for the comparators in use.
+
+## 7. Non-functional requirements
+
+| Requirement | Target | How it is measured |
+|---|---|---|
+| Startup | < 2 s for two workers | `time parity run --case smoke` |
+| Throughput | 100 cases × 3 workers < 10 s on a laptop | benchmark script, no network |
+| Memory | < 200 MB for the harness process | `ps`/Task Manager on the demo |
+| Portability | Windows 11 + Ubuntu 24.04 | CI matrix |
+| Dependencies | Python stdlib + PyYAML | `pip show` |
+| No secrets | zero | CI job with no secrets |
+
+## 8. Open questions
+
+| ID | Question | Proposed answer | Owner | Blocks |
+|---|---|---|---|---|
+| Q-01 | Fail fast or aggregate by default? | Fail fast; `--all` aggregates | architect | AC-001-03 |
+| Q-02 | What if a worker logs to stdout? | Protocol on stdout, logs on stderr; `--lenient-stdout` opt-in | conformance engineer | AC-001-11 |
+| Q-03 | Do cases support skip/known-divergence? | `status: active\|skipped\|known-divergence` + reason | architect | AC-001-05 |
+| Q-04 | How is the case schema versioned? | `schemaVersion` separate from `contractVersion` | architect | AC-001-05 |
+| Q-05 | Can `unordered-set` hide duplicates? | No; use `multiset` when duplicates matter | conformance engineer | AC-001-05 |
+| Q-06 | Is `parity record` in v0.1? | No; v0.2, labeled `source: reference` | architect | scope |
+| Q-07 | What is the trust model for `parity.yaml`? | Print the command; require `--yes` for new workers | architect | AC-001-08 |
+
+## 9. Change log
+
+| Date | Change | Reason | Approver |
+|---|---|---|---|
+| 2026-11-21 | Draft created | Initial documentation-first pass | pending |

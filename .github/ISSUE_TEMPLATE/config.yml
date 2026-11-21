@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Read the brief first
+    url: https://github.com/Steinantonio/parity-harness/blob/main/docs/brief.md
+    about: Why the project exists, who it is for, and what success means.
+  - name: Read the spec
+    url: https://github.com/Steinantonio/parity-harness/blob/main/specs/001-harness-core/spec.md
+    about: What must be true, with acceptance criteria.
+  - name: Read the current harness audit
+    url: https://github.com/Steinantonio/parity-harness/blob/main/docs/research/0001-current-harness-audit.md
+    about: What the reference demo already proves, and what is RAG-specific.

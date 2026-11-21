@@ -1,0 +1,77 @@
+name: Case proposal
+description: Propose a case that catches a real divergence
+title: "[case] "
+labels: ["case"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A case is the unit of proof. The best proposals describe a divergence that is silent today:
+        it does not throw, it does not fail a unit test, and it changes an answer.
+  - type: input
+    id: case-id
+    attributes:
+      label: Case id
+      description: Stable, lowercase, hyphenated. Example `tokenize-turkish-i`.
+      placeholder: tokenize-turkish-i
+    validations:
+      required: true
+  - type: textarea
+    id: failure-mode
+    attributes:
+      label: What failure mode does this catch?
+      description: Be specific. "Locale-sensitive lowercase" is better than "unicode bug".
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Input
+      description: The minimal input, as JSON.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected output
+      description: The value derived from the contract, not captured from an implementation.
+      render: json
+    validations:
+      required: true
+  - type: input
+    id: comparator
+    attributes:
+      label: Comparator
+      description: One of `ids`, `exact`, `json-subset`, `tolerance`, `unordered-set`.
+      placeholder: exact
+    validations:
+      required: true
+  - type: textarea
+    id: derivation
+    attributes:
+      label: Derivation note
+      description: Which section of the contract produces this expectation? Why is it hand-derived?
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - P0 — must be in v0.1
+        - P1 — should be in v0.1
+        - P2 — later
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: The expectation is derived from the contract, not captured from an implementation.
+          required: true
+        - label: The case would fail if the relevant behavior changed.
+          required: true
+        - label: I removed secrets and private code from this proposal.
+          required: true

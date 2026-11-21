@@ -1,0 +1,45 @@
+# AI evidence 001 — Initial documentation pass
+
+- **Date:** 2026-11-21
+- **Scope:** v0.0 documentation only
+- **Agent:** orchestrator (primary session)
+
+## What was produced
+
+- `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `LICENSE`, `.gitignore`, `.gitattributes`.
+- `docs/brief.md`, `docs/risks.md`, `docs/glossary.md`, `docs/roadmap.md`, `docs/traceability.md`,
+  `docs/methodology.md`, `docs/comparators.md`.
+- `docs/research/0001-current-harness-audit.md`, `0002-environment-matrix.md`, `0003-case-catalog.md`.
+- `docs/adr/0001…0004`.
+- `specs/constitution.md`, `specs/README.md`, `specs/001-harness-core/{spec,plan,tasks}.md`.
+- `.github/ISSUE_TEMPLATE/{bug,case-proposal,config}.yml`, `templates/handoff.md`, `docs/evidence/README.md`.
+
+## What was validated
+
+- Every relative Markdown link resolves to an existing file (script over all `*.md`).
+- No `TODO`, `TBD`, `lorem ipsum` or placeholder path remains.
+- Every reference to the demo cites a real path in
+  [mcp-rag-showcase](https://github.com/Steinantonio/mcp-rag-showcase): `docs/tool-contract.md`,
+  `corpus/golden/queries.json`, `tests/conformance/parity_runner.py`, `scripts/smoke.ps1`,
+  `tests/conformance/test_contract_version.py`, `tests/integration/test_determinism.py`.
+- No code was copied from the demo; the repository is documentation-only.
+- No claim of a run that did not happen. There is no runnable CLI yet, and the README says so.
+
+## What was corrected
+
+- A stray `docs/constitution.md?` line in `plan.md` was removed; the constitution lives in `specs/`.
+- Nested code fences in `docs/evidence/README.md` were changed to a four-backtick outer fence.
+- The `AI-DLS` acronym was defined explicitly, with a note that AWS `AI-DLC` maps to the same artifact chain.
+
+## What was rejected
+
+- Extracting the RAG parity runner into the new repo. It would bake `docId`, `k` and the two CLIs into the
+  generic tool.
+- Writing a runnable CLI before the spec is approved. It would make the code the source of truth.
+- Inventing demo output for the README. There is no CLI, so there is no transcript.
+- Claiming parity proves correctness. The constitution and the README state the opposite.
+
+## Open
+
+- SPEC-001 needs three external reviews and the closure of Q-01…Q-07 before P1.
+- The GitHub remote does not exist yet; the repository is local until the owner pushes it.

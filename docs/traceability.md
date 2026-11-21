@@ -1,0 +1,68 @@
+# Traceability — requirement → criterion → evidence
+
+- **Status:** living document
+- **Owner:** orchestrator
+- **Last updated:** 2026-11-21
+
+A requirement without an acceptance criterion is a wish. A criterion without evidence is a claim. This table
+keeps both honest.
+
+## 1. Requirements to specs
+
+| Requirement | Spec | Status |
+|---|---|---|
+| R-01 Config defines contract, workers and cases | SPEC-001 | draft |
+| R-02 Same cases, every worker, same order | SPEC-001 | draft |
+| R-03 Explicit, documented comparators | SPEC-001 | draft |
+| R-04 Fail on first divergence, name case and field | SPEC-001 | draft |
+| R-05 Gate on `contractVersion` before cases | SPEC-001 | draft |
+| R-06 Prove the suite can fail (`mutant`) | SPEC-001 | draft |
+| R-07 Windows and Linux, UTF-8 | SPEC-001 | draft |
+| R-08 Five-minute demo, no keys | SPEC-001 | draft |
+| R-09 JUnit and SARIF reports | SPEC-002 | not started |
+| R-10 HTTP and MCP transports | SPEC-002 | not started |
+| R-11 GitHub Action | SPEC-002 | not started |
+| R-12 Stable exit codes | SPEC-002 | not started |
+| R-13 Plugin API | SPEC-003 | not started |
+| R-14 Case generator, labeled | SPEC-003 | not started |
+| R-15 Contract registry | SPEC-003 | not started |
+| R-16 Versioned, semver-stable config | SPEC-003 | not started |
+
+## 2. SPEC-001 criteria to evidence
+
+| AC | What it proves | Evidence | Status |
+|---|---|---|---|
+| AC-001-01 | `init` scaffolds a runnable project | `docs/evidence/AC-001-01.md` | pending |
+| AC-001-02 | Same cases, every worker, same order | `docs/evidence/AC-001-02.md` | pending |
+| AC-001-03 | Divergence names case and field | `docs/evidence/AC-001-03.md` | pending |
+| AC-001-04 | Version gate runs before cases | `docs/evidence/AC-001-04.md` | pending |
+| AC-001-05 | Comparators are explicit and validated | `docs/evidence/AC-001-05.md` | pending |
+| AC-001-06 | Reports are consumable | `docs/evidence/AC-001-06.md` | pending |
+| AC-001-07 | Mutant proves the suite can fail | `docs/evidence/AC-001-07.md` | pending |
+| AC-001-08 | Timeout and crash do not hang | `docs/evidence/AC-001-08.md` | pending |
+| AC-001-09 | Comparison core is deterministic | `docs/evidence/AC-001-09.md` | pending |
+| AC-001-10 | UTF-8 and locale are explicit | `docs/evidence/AC-001-10.md` | pending |
+| AC-001-11 | Worker protocol is request/response | `docs/evidence/AC-001-11.md` | pending |
+| AC-001-12 | Five-minute demo | `docs/evidence/AC-001-12.md` | pending |
+
+## 3. Documentation evidence (v0.0)
+
+| Artifact | Evidence | Status |
+|---|---|---|
+| Brief | `docs/brief.md` exists | done |
+| Constitution | `specs/constitution.md` exists | done |
+| Spec | `specs/001-harness-core/spec.md` exists | draft |
+| Plan | `specs/001-harness-core/plan.md` exists | draft |
+| Tasks | `specs/001-harness-core/tasks.md` exists | draft |
+| Current harness audit | `docs/research/0001-current-harness-audit.md` | done |
+| Environment matrix | `docs/research/0002-environment-matrix.md` | draft |
+| Case catalog | `docs/research/0003-case-catalog.md` | draft |
+| ADRs | `docs/adr/0001…0004` | done |
+| Risks | `docs/risks.md` | done |
+| Glossary | `docs/glossary.md` | done |
+
+## 4. Rules
+
+- A criterion moves to `done` only when the evidence file contains the command, the output and the date.
+- A requirement that changes gets a new spec, not an edited row.
+- A criterion that cannot be evidenced is removed or restated; it is never left as "done" in prose.

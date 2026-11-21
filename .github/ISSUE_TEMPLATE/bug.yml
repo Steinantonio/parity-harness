@@ -1,0 +1,79 @@
+name: Bug report
+description: Something in the harness or the docs is wrong
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. A good bug report is a command, an output and a minimal case.
+        Please do not paste secrets or private code.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The observed behavior, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: The behavior the contract or the docs promise.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: The exact command and the relevant output. Redact paths and secrets.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: contract-version
+    attributes:
+      label: Contract version
+      description: The value of `contractVersion` in your config.
+  - type: input
+    id: harness-version
+    attributes:
+      label: Harness version
+      description: The output of `parity --version`.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Ubuntu 24.04
+        - macOS 14+
+        - Other (describe below)
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Worker runtime
+      description: Python 3.12, Node 22, .NET 10, other.
+  - type: textarea
+    id: minimal-case
+    attributes:
+      label: Minimal case
+      description: The smallest case that reproduces the problem, if applicable.
+      render: json
+  - type: textarea
+    id: report
+    attributes:
+      label: Report excerpt
+      description: The JSON or text report around the failure, if available.
+      render: json
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I removed secrets and private code from this report.
+          required: true
+        - label: I searched existing issues before opening this one.
+          required: true
