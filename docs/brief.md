@@ -37,6 +37,10 @@ AI-generated ports make it worse. An agent can produce a second implementation i
 reproduce a plausible misunderstanding in a second language, with tests that pass because the tests were
 generated from the same misunderstanding.
 
+The harness's answer is not to put a model in the comparison. It is to make the comparison independent of
+the model: the contract is the oracle, the comparator is deterministic, and an LLM may write a worker or
+propose a case without ever deciding equality. See [`docs/llm-role.md`](llm-role.md).
+
 ## 3. Audience
 
 | Audience | What they need |
@@ -86,7 +90,8 @@ The harness is successful when the failure in step 4 is **boring** — predictab
 - **Languages in v0.1:** Python 3.12, Node 22 and .NET 10 as workers. The harness itself is Python.
 - **License:** MIT.
 - **Formats:** plain YAML/JSON config; JUnit XML, SARIF and JSON reports.
-- **Repository:** documentation first. Code starts only after SPEC-001 is approved.
+- **Repository:** documentation first. No production code ships until the relevant spec is approved and its
+  blocking questions are closed. The rule is per spec, not a one-time phase.
 
 ## 8. Assumptions
 

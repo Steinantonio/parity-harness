@@ -82,6 +82,15 @@ process tree on timeout.
 
 **Consequence:** the default is "ask before running a new worker"; `--yes` exists for CI, not for strangers.
 
+## Article 11 — Documentation precedes code
+
+No production code ships until the relevant spec is approved and its blocking questions are closed. This
+applies to every spec, not only the first one. A spike may exist to answer a question, but it is not merged
+as production code and it never becomes the source of truth.
+
+**Consequence:** the gate moves with the spec. When SPEC-001 closes, SPEC-002 inherits it. A change without
+an approved spec is an issue or a draft, not a merge.
+
 ## Amendment process
 
 1. Write an ADR with context, decision, alternatives and consequences.
@@ -91,4 +100,4 @@ process tree on timeout.
 
 ---
 
-*Ratified: 2026-11-21. Next review: when SPEC-001 is approved.*
+*Ratified: 2026-11-21. Next review: at the approval of the next spec.*

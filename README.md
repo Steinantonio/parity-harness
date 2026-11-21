@@ -47,6 +47,9 @@ and every implementation is checked against the same external artifact.
   coverage, but it is labeled and never the default.
 - It will not replace unit tests, contract brokers, or benchmarks.
 - It will not host your code, run untrusted repositories, or require a cloud account.
+- It will not use an LLM as the oracle, the comparator or the pass/fail decision. The contract is the
+  oracle; the comparator is deterministic. An LLM may write a worker, propose a case or explain a report —
+  never decide that two outputs are equal. See [`docs/llm-role.md`](docs/llm-role.md).
 
 ## The idea in one diagram
 
@@ -91,6 +94,7 @@ internals, and never trusts its output as an expectation.
 | [`docs/glossary.md`](docs/glossary.md) | The vocabulary, so two people mean the same thing |
 | [`docs/traceability.md`](docs/traceability.md) | Requirement → criterion → evidence |
 | [`docs/methodology.md`](docs/methodology.md) | SDD + AI-DLS as practiced here |
+| [`docs/llm-role.md`](docs/llm-role.md) | Where an LLM fits — and where it must not |
 
 ## Design principles
 

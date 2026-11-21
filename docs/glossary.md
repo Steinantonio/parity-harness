@@ -15,6 +15,7 @@ One term, one meaning. If a document uses a word differently, the document is wr
 | **Expectation** | The value a case expects. Derived from the contract; never captured from an implementation by default. |
 | **Hand-derived** | Expectation written by a human from the contract, before or independently of the implementations. The default. |
 | **Reference expectation** | Expectation generated from a reference implementation. Labeled `source: reference`, requires `reviewedBy`, never the default. |
+| **LLM expectation** | Expectation proposed by a language model. Labeled `source: llm`, requires `reviewedBy`, never the default. |
 | **Comparator** | The rule that decides whether two outputs match: `ids`, `exact`, `json-subset`, `tolerance`, `unordered-set`. |
 | **Tolerance** | Maximum numeric difference accepted by the `tolerance` comparator. Per case, never global. |
 | **Parity** | Agreement between implementations on the same cases. Not correctness. |
@@ -31,5 +32,7 @@ One term, one meaning. If a document uses a word differently, the document is wr
 | **Conformance** | Agreement with a contract. The harness's claim. |
 | **Correctness** | Agreement with reality. The harness does not claim it. |
 | **Reference implementation** | The demo (`mcp-rag-showcase`). Evidence of the pattern, not a dependency. |
+| **LLM worker** | A worker whose implementation calls a language model. Its output may vary between runs; parity is statistical, not exact. |
+| **Statistical parity** | Agreement across N runs using aggregate comparators (`set`, `distribution`, `invariant`). A weaker claim than exact parity, and it must be labeled as such. |
 | **AI-DLS** | AI-Driven Life Cycle, as used in this repository: every artifact is written for humans and agents, every claim has evidence, and decisions are recorded before code. If the reader meant AWS AI-DLC, the artifact chain is the same. |
 | **SDD** | Spec-Driven Development: brief → constitution → spec → plan → tasks → evidence. |

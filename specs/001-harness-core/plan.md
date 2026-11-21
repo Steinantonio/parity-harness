@@ -164,7 +164,8 @@ Rules:
 
 - `id` is unique and stable; renaming an id is a breaking change for reports.
 - `expected` is required unless `compare: none`.
-- `source` is `hand` (default) or `reference`. `reference` requires a `reviewedBy` field before commit.
+- `source` is `hand` (default), `reference` (captured from a reference implementation) or `llm` (proposed
+  by a model). `reference` and `llm` require a `reviewedBy` field before commit.
 - `tags` are free-form and used for filtering (`--tag unicode`).
 - `note` explains why the expectation is what it is. A case without a note is a smell.
 

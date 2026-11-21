@@ -38,6 +38,7 @@ it, with a report that names the case and the field"**.
 | Vocabulary | `docs/glossary.md` |
 | Requirement → evidence | `docs/traceability.md` |
 | Process | `docs/methodology.md` |
+| Where an LLM fits, and where it must not | `docs/llm-role.md` |
 
 If two sources conflict, stop and report the conflict. Do not silently pick the convenient one.
 
@@ -45,8 +46,10 @@ If two sources conflict, stop and report the conflict. Do not silently pick the 
 
 ### Scope
 
-- **Documentation first.** v0.0 ships no production code. Code starts only after `specs/001-harness-core/spec.md`
-  is approved and the open questions that block P1 are closed.
+- **Documentation first — always.** No production code ships until the relevant spec is approved and its
+  blocking questions are closed. This applies to every spec in this repository, not only the current one.
+  SPEC-001 is today's gate; when SPEC-002 starts, the gate moves to SPEC-002. A change without an approved
+  spec is a draft, a spike or an issue — not a merge.
 - **Reference, do not copy.** The demo `mcp-rag-showcase` is referenced by URL and file path. Its RAG-specific
   code (`docId`, `k`, BM25, corpus) is not the harness.
 - **One contract, many workers.** The harness never imports an implementation. The only integration surface
@@ -162,4 +165,4 @@ responsibilities, non-goals, process, evidence rules, output format, checklist. 
 
 ---
 
-*Last reviewed: 2026-11-21 — next review when SPEC-001 is approved.*
+*Last reviewed: 2026-11-21 — next review when the current spec is approved.*

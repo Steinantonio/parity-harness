@@ -50,9 +50,9 @@ expectation and a generated one visible.
    | `tolerance` | Numeric equality within `tolerance` | A change smaller than the tolerance slips through |
    | `unordered-set` | Same elements, any order; duplicates collapse | Cannot detect duplicate-count changes; use `multiset` |
 
-4. **`source` is `hand` by default.** `reference` is allowed for coverage, requires `reviewedBy`, and is
-   reported as generated. A generated expectation is never the default and never silently replaces a hand
-   one.
+4. **`source` is `hand` by default.** `reference` (captured from a reference implementation) and `llm`
+   (proposed by a model) are allowed for coverage, require `reviewedBy`, and are reported as generated. A
+   generated expectation is never the default and never silently replaces a hand one.
 5. **Errors compare codes, not messages.** A message change is not a divergence.
 6. **NFC normalization is the default** for text comparison. `--no-normalize` is an explicit opt-in for
    byte-level cases.

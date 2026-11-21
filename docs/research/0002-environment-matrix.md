@@ -112,7 +112,8 @@ macOS is not a v0.1 gate. It is added when a user reports a platform-specific bu
 ## 9. Explicitly out of scope
 
 - Browser, mobile, WASM and GPU workers.
-- Non-deterministic ML models (an LLM worker can be used, but the case must declare `nondeterministic`).
+- Non-deterministic ML models in v0.1. An LLM worker is a v0.3 concern and needs a `nondeterministic` mode;
+  see [`docs/llm-role.md`](../llm-role.md).
 - Network services in the comparison core.
 - Windows PowerShell 5.1 for the harness itself (scripts may support it; the CLI targets Python 3.12).
 - Python 3.9–3.11 (3.12 is the baseline; supporting older versions is a v0.3 decision).

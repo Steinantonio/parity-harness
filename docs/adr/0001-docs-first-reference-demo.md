@@ -21,8 +21,8 @@ repository with a sharp spec and no code.
 
 ## Decision
 
-1. **v0.0 is documentation only.** No production code until `specs/001-harness-core/spec.md` is approved and
-   the blocking questions are closed.
+1. **Documentation precedes code, for every spec.** No production code until the relevant spec is approved
+   and its blocking questions are closed. SPEC-001 is the current gate, not a permanent exception.
 2. **The demo is referenced, not copied.** Links point to
    `https://github.com/Steinantonio/mcp-rag-showcase` and to specific paths. The harness does not vendor the
    demo's code.

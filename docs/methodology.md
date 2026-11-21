@@ -25,7 +25,7 @@ brief (why) → constitution (rules) → spec (what) → plan (how) → tasks (s
 
 ## 2. What AI-DLS adds to SDD
 
-SDD alone produces documents for humans. AI-DLS adds four rules:
+SDD alone produces documents for humans. AI-DLS adds five rules:
 
 1. **Documents are interfaces.** Every artifact is written to be consumed by a human *and* by an agent that
    will implement against it. Ambiguity is a bug, not a style choice.
@@ -35,6 +35,9 @@ SDD alone produces documents for humans. AI-DLS adds four rules:
    code must satisfy.
 4. **The repository is the memory.** Session context is not a source of truth. If a decision matters, it
    lives in `docs/` or `specs/`, not in a chat.
+5. **The model is a contributor, not the oracle.** An LLM may draft a spec, propose a case, write a worker
+   or explain a report. It never decides equality. The oracle is the contract; the comparator is
+   deterministic. See [`docs/llm-role.md`](llm-role.md).
 
 ## 3. Roles
 

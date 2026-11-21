@@ -10,6 +10,9 @@ No dates. Phases end when their exit criterion is met, not when a calendar says 
 
 **Non-goals:** any production code, any published package, any demo.
 
+The gate is not special to v0.0. Every later phase starts with its own approved spec and closed blocking
+questions; SPEC-001 is simply the first one.
+
 ## v0.1 — CLI core
 
 **Scope:**

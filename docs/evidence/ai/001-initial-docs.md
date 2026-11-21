@@ -39,6 +39,17 @@
 - Inventing demo output for the README. There is no CLI, so there is no transcript.
 - Claiming parity proves correctness. The constitution and the README state the opposite.
 
+## Follow-up — same day
+
+- Generalized the documentation-first gate from SPEC-001 to **every spec**: `AGENTS.md` §4,
+  `specs/constitution.md` Article 11, `docs/brief.md` §7, ADR-0001 and `docs/roadmap.md`.
+- Added `docs/llm-role.md` and linked it from `README.md`, `AGENTS.md`, `docs/methodology.md`,
+  `docs/brief.md` and `docs/glossary.md`.
+- Added risks R-15 (LLM worker non-determinism), R-16 (LLM as comparator/oracle) and R-17 (AI-generated
+  cases).
+- Extended the case `source` values to `hand | reference | llm`, with `reviewedBy` required for the last
+  two, in ADR-0003, the plan and the case catalog.
+
 ## Open
 
 - SPEC-001 needs three external reviews and the closure of Q-01…Q-07 before P1.

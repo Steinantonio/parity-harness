@@ -163,7 +163,8 @@ See [`docs/glossary.md`](../../docs/glossary.md). Key terms: **contract**, **wor
 - Every comparator has a documented blind spot in `docs/comparators.md`.
 - A case requires `expected` unless `compare: none` (used for error-only cases).
 - Errors compare codes, not human messages. A message change is not a divergence.
-- A `reference` expectation (generated from an implementation) is labeled and never the default.
+- A `reference` or `llm` expectation (generated from an implementation or proposed by a model) is labeled,
+  requires `reviewedBy`, and is never the default.
 - A green run is only valid if the mutant suite has been run at least once for the comparators in use.
 
 ## 7. Non-functional requirements

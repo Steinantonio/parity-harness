@@ -105,7 +105,7 @@ are the two ways to prove the suite is not vacuous.
 1. Every case has a `note` explaining why the expectation is what it is.
 2. A case that cannot fail is deleted, not kept for coverage.
 3. A case that depends on a corpus/contract version declares it.
-4. A generated expectation (`source: reference`) requires `reviewedBy` before commit.
+4. A generated expectation (`source: reference` or `source: llm`) requires `reviewedBy` before commit.
 5. A case id is stable; renaming it breaks report history.
 6. A case that is known to diverge is `status: known-divergence` with a reason and an owner, never skipped
    silently.
