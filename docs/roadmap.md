@@ -5,6 +5,9 @@ No dates. Phases end when their exit criterion is met, not when a calendar says 
 V1 is MIT and free. There is no paid tier and no sales motion; the roadmap is driven by adoption signals
 (see [`docs/use-cases.md`](use-cases.md) §6), not by revenue.
 
+The wave-by-wave plan is in [`docs/waves.md`](waves.md); the trust contract is in
+[`docs/robustness.md`](robustness.md).
+
 ## v0.0 — Documentation (current)
 
 **Scope:** brief, constitution, SPEC-001, plan, tasks, ADRs, research, risks, glossary, traceability.
@@ -20,33 +23,36 @@ questions; SPEC-001 is simply the first one.
 
 **Scope:**
 
-- `parity init`, `doctor`, `run`, `gate`, `mutant`, `explain`.
+- `parity init`, `doctor`, `run`, `gate`, `mutant`, `selftest`, `explain`.
 - `parity.yaml` and `cases.json` with strict validation.
 - Worker protocol: NDJSON over stdio, `describe` and `run`, timeout and kill tree.
 - Two demo workers: Python and Node.
-- Five comparators: `ids`, `exact`, `json-subset`, `tolerance`, `unordered-set`.
-- Text and JSON reports.
-- Windows and Linux CI.
+- Four comparators: `ids`, `exact`, `json-subset`, `tolerance`; `mask` for volatile fields.
+- Text, JSON, JUnit and SARIF reports.
+- Exit codes `0/1/2/3/4`; deterministic report with contract/case hashes.
+- Library API: `run()` returns a `Report`; the CLI is an adapter.
+- Self-test, mutation score ≥ 80%, zero flaky, Windows and Linux CI.
 
-**Exit criterion:** AC-001-01…12 have evidence; the demo runs in under five minutes on a clean clone; the
-mutant suite fails when it should.
+**Exit criterion:** AC-001-01…15 have evidence; the demo runs in under five minutes on a clean clone; the
+mutant suite fails when it should; the same report is produced twice.
 
-**Non-goals:** HTTP, MCP, GitHub Action, plugin API, case generator, contract registry.
+**Non-goals:** HTTP, MCP, GitHub Action, plugin API, case generator, contract registry, `unordered-set`,
+parallel execution, native CI annotations.
 
-**Estimate:** 9–12 focused days after approval.
+**Estimate:** 16–24 focused days after approval, across Waves 1–4.
 
 ## v0.2 — CI and transports
 
 **Scope:**
 
-- JUnit XML and SARIF reports, validated in CI.
-- GitHub Action wrapper.
+- GitHub Action wrapper and native CI annotations.
 - HTTP transport and MCP stdio/HTTP adapters.
-- Stable exit codes documented in the README.
+- `unordered-set` / `multiset`.
 - A container image for CI.
+- Parallel execution for large suites.
 
-**Exit criterion:** a divergence appears as a JUnit failure and a SARIF finding; an MCP server can be a
-worker without a custom adapter.
+**Exit criterion:** a divergence appears as a native PR annotation; an MCP server can be a worker without a
+custom adapter; a 1,000-case suite runs in the pipeline budget.
 
 **Non-goals:** hosted service, dashboard, parallel sharding.
 

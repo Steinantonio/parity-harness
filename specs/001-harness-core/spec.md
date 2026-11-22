@@ -2,10 +2,10 @@
 
 - **Status:** draft
 - **Owner:** architect
-- **Requirements:** R-01…R-08
+- **Requirements:** R-01…R-09, R-12, R-17…R-22
 - **ADRs:** 0001, 0002, 0003, 0004
-- **Contract impact:** defines the v0.1 config schema, worker protocol and case schema
-- **Last updated:** 2026-11-21
+- **Contract impact:** defines the v0.1 config schema, worker protocol, case schema and exit codes
+- **Last updated:** 2026-11-22
 
 ## 1. Problem
 
@@ -14,7 +14,7 @@ implementations, and proves they agree. The reference demo proves the pattern fo
 runner is hardcoded to two CLIs, `docId` and `k`.
 
 This spec defines the smallest harness that is useful to a stranger: one config file, one worker protocol,
-five comparators, four report formats, a version gate and a mutant mode.
+four comparators, four report formats, a version gate, a mutant mode and a library API.
 
 ## 2. Scope
 
@@ -25,20 +25,24 @@ five comparators, four report formats, a version gate and a mutant mode.
 - `parity run` — execute cases against every worker and compare.
 - `parity gate` — verify `contractVersion` agreement before running.
 - `parity mutant` — prove the suite can fail.
+- `parity selftest` — run known-pass, known-fail, mutant, timeout, protocol and version fixtures.
 - `parity explain <case>` — show the case, the comparator and the blind spot.
 - Config: `parity.yaml`; cases: `cases.json`.
 - Worker protocol: NDJSON over stdio; `describe` and `run`.
-- Comparators: `ids`, `exact`, `json-subset`, `tolerance`, `unordered-set`.
-- Reports: text (default), JSON, JUnit XML, SARIF.
-- Exit codes: 0 match, 1 divergence, 2 config/worker error, 3 version mismatch.
+- Comparators: `ids`, `exact`, `json-subset`, `tolerance`; `mask` for volatile fields.
+- Reports: text (default), JSON, JUnit XML, SARIF; deterministic by default.
+- Exit codes: 0 match, 1 divergence, 2 config/worker/protocol error, 3 version mismatch, 4 internal harness
+  error.
+- Library API: `run()` returns a `Report`; the CLI is an adapter over the same core.
 - Windows and Linux; UTF-8 forced on worker stdio.
 
 **Out of scope (v0.1)**
 
 - HTTP and MCP transports (SPEC-002).
-- GitHub Action (SPEC-002).
+- GitHub Action and native CI annotations (SPEC-002).
 - Plugin API for third-party comparators/reporters (SPEC-003).
 - Case generation from a reference implementation (SPEC-003; `parity record`).
+- `unordered-set` / `multiset` (SPEC-002).
 - Parallel execution, sharding, retries.
 - A UI, dashboard or hosted service.
 - Performance benchmarking.
@@ -95,7 +99,7 @@ See [`docs/glossary.md`](../../docs/glossary.md). Key terms: **contract**, **wor
 
 ### AC-001-05 — Comparators are explicit and validated
 
-- **Given** cases using `ids`, `exact`, `json-subset`, `tolerance` and `unordered-set`
+- **Given** cases using `ids`, `exact`, `json-subset` and `tolerance`, plus `mask` for volatile fields
 - **When** `parity run` executes
 - **Then** each comparator behaves as documented in `docs/comparators.md`
 - **And** an unknown comparator is a config error (exit `2`), never a silent pass.
@@ -153,6 +157,30 @@ See [`docs/glossary.md`](../../docs/glossary.md). Key terms: **contract**, **wor
   minutes
 - **And** no network access and no secret are required.
 
+### AC-001-13 — Selftest proves the harness
+
+- **Given** a clean checkout
+- **When** `parity selftest` runs
+- **Then** it executes known-pass, known-fail, mutant, timeout, bad-JSON, out-of-order and version-mismatch
+  fixtures
+- **And** exits `0` only if every fixture produces the expected outcome
+- **And** the output names any fixture that did not behave as expected.
+
+### AC-001-14 — Library and CLI agree
+
+- **Given** the same contract, cases and worker outputs
+- **When** the library `run()` and the CLI `parity run` execute
+- **Then** both produce the same `Report` — same comparisons, same order, same exit code
+- **And** the CLI contains no comparison logic of its own.
+
+### AC-001-15 — Error taxonomy is explicit
+
+- **Given** a config error, a protocol violation, a worker timeout, a version mismatch and an internal
+  harness bug
+- **When** each is triggered
+- **Then** the exit codes are `2`, `2`, `2`, `3` and `4` respectively
+- **And** the report names the error code and the case/worker where applicable.
+
 ## 6. Rules and invariants
 
 - The harness never imports, links or reads the internals of a worker. The worker protocol is the only
@@ -166,6 +194,9 @@ See [`docs/glossary.md`](../../docs/glossary.md). Key terms: **contract**, **wor
 - A `reference` or `llm` expectation (generated from an implementation or proposed by a model) is labeled,
   requires `reviewedBy`, and is never the default.
 - A green run is only valid if the mutant suite has been run at least once for the comparators in use.
+- The 10 invariants in `docs/robustness.md` are part of this spec, not advice.
+- Exit `4` is reserved for internal harness errors; it is never used for a user divergence.
+- The CLI and the library must produce the same report for the same inputs.
 - The harness's own test suite must be deterministic. A flaky test is a bug; a retry that hides it is not a
   fix.
 - `parity selftest` runs known-pass, known-fail, mutant, timeout and protocol-error fixtures; it is part of
@@ -184,6 +215,8 @@ See [`docs/glossary.md`](../../docs/glossary.md). Key terms: **contract**, **wor
 | Reliability | No flaky test; same report twice | repeated run + CI matrix |
 | Self-test | Known pass/fail/mutant/timeout fixtures | `parity selftest` |
 | Mutation score | ≥ 80% for the comparator core | mutation tool |
+| Library API | `run()` returns a `Report` | API test |
+| CLI/library parity | Same report for the same inputs | parity test |
 | Dependencies | A small set of vetted dependencies, each justified in an ADR | review |
 | No secrets | zero | CI job with no secrets |
 
@@ -204,3 +237,4 @@ See [`docs/glossary.md`](../../docs/glossary.md). Key terms: **contract**, **wor
 | Date | Change | Reason | Approver |
 |---|---|---|---|
 | 2026-11-21 | Draft created | Initial documentation-first pass | pending |
+| 2026-11-22 | V1 robustness cut | Add selftest, library API, mask, exit 4; move `unordered-set` out; add AC-001-13…15 | pending |

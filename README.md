@@ -33,11 +33,13 @@ and every implementation is checked against the same external artifact.
 - Read a `parity.yaml` contract: workers, cases, comparators, tolerances, report formats.
 - Start each implementation as a **worker process** and speak NDJSON over stdin/stdout.
 - Run the same cases against every worker, in the same order.
-- Compare with explicit comparators: `ids`, `exact`, `json-subset`, `tolerance`, `unordered-set`.
+- Compare with explicit comparators: `ids`, `exact`, `json-subset`, `tolerance`; `unordered-set` is later.
 - Emit a report as text, JSON, JUnit XML or SARIF.
 - Fail the build on the first divergence, naming the case and the field.
 - Gate on `contractVersion` before running a single case.
 - Prove it can fail with `parity mutant`: mutate a constant in one worker and watch the suite go red.
+- Prove itself with `parity selftest`: known-pass, known-fail, mutant, timeout and protocol fixtures.
+- Expose the same core as a library: `run()` returns a `Report`; the CLI is an adapter.
 
 ## What it will not do
 
@@ -96,6 +98,8 @@ internals, and never trusts its output as an expectation.
 | [`docs/traceability.md`](docs/traceability.md) | Requirement → criterion → evidence |
 | [`docs/methodology.md`](docs/methodology.md) | SDD + AI-DLS as practiced here |
 | [`docs/llm-role.md`](docs/llm-role.md) | Where an LLM fits — and where it must not |
+| [`docs/robustness.md`](docs/robustness.md) | The 10 invariants, error taxonomy and robust V1 cut |
+| [`docs/waves.md`](docs/waves.md) | Wave 0–6 scopes and exit criteria |
 | [`docs/use-cases.md`](docs/use-cases.md) | The situations V1 is for, and the signals that decide whether to continue |
 | [`docs/enterprise-controls.md`](docs/enterprise-controls.md) | How an adopter can use the CLI as a control, with evidence and failure actions |
 

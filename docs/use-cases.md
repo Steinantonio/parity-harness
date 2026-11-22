@@ -3,7 +3,7 @@
 - **Status:** draft
 - **Owner:** orchestrator
 - **Audience:** maintainers, article readers, early adopters
-- **Last updated:** 2026-11-21
+- **Last updated:** 2026-11-22
 
 > V1 is open source, MIT and free. There is no sales plan. The goal is to publish the CLI, write the
 > article, and learn from the people who try it. This document lists the situations where the tool is
@@ -43,12 +43,15 @@ signal.
 | `parity gate` | yes | Prevents half-applied contract changes |
 | `parity mutant` | yes, one mutation | A harness that cannot fail is not a harness |
 | `parity doctor` | yes | Encoding and environment problems are the first support burden |
-| `parity explain` | later | Useful, not essential for the first article |
+| `parity selftest` | yes | A harness that cannot prove itself is not trustworthy |
+| `parity explain` | yes | Diagnosis: comparator, blind spot, example |
 | Workers over stdio | yes | Language-agnostic |
 | `ids`, `exact`, `json-subset`, `tolerance` | yes | Rankings, tokens, structured payloads, floats |
-| `unordered-set` | later | Useful, not essential for the first article |
+| `mask` for volatile fields | yes | False-positive control |
+| `unordered-set` | later | Useful, but its duplicate semantics need a `multiset` decision |
 | Text + JSON report | yes | Human + machine |
-| JUnit + SARIF | later | CI polish, not the core proof |
+| JUnit + SARIF | yes | Pipeline is the primary value surface |
+| Library API (`run()` → `Report`) | yes | Hybrid: core library + CLI |
 | HTTP/MCP transports | later | Only if users ask |
 | Plugin API | later | Only after a third-party request |
 | `parity record` | later | Dangerous default; needs a review workflow |

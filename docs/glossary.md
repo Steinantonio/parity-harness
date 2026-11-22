@@ -16,7 +16,7 @@ One term, one meaning. If a document uses a word differently, the document is wr
 | **Hand-derived** | Expectation written by a human from the contract, before or independently of the implementations. The default. |
 | **Reference expectation** | Expectation generated from a reference implementation. Labeled `source: reference`, requires `reviewedBy`, never the default. |
 | **LLM expectation** | Expectation proposed by a language model. Labeled `source: llm`, requires `reviewedBy`, never the default. |
-| **Comparator** | The rule that decides whether two outputs match: `ids`, `exact`, `json-subset`, `tolerance`, `unordered-set`. |
+| **Comparator** | The rule that decides whether two outputs match. V1: `ids`, `exact`, `json-subset`, `tolerance`; `unordered-set` is later. |
 | **Tolerance** | Maximum numeric difference accepted by the `tolerance` comparator. Per case, never global. |
 | **Parity** | Agreement between implementations on the same cases. Not correctness. |
 | **Ordering parity** | Same identifiers in the same order. The default claim for rankings. |
@@ -24,6 +24,10 @@ One term, one meaning. If a document uses a word differently, the document is wr
 | **Drift** | A change in one implementation that is not reflected in the other, or in the contract. |
 | **Mutant** | A controlled change to a worker or to a comparison that must make the suite fail. Proves the harness can detect drift. |
 | **Gate** | A check that runs before cases. The version gate is the only v0.1 gate. |
+| **Mask** | An explicit list of volatile fields (timestamps, IDs, durations) ignored during comparison. Labeled, never silent. |
+| **Selftest** | Known fixtures that prove the harness detects pass, fail, mutant, timeout, protocol and version outcomes. |
+| **Invariant** | A condition the harness must never violate; see `docs/robustness.md`. |
+| **Wave** | A delivery unit with scope, exit criterion and evidence; see `docs/waves.md`. |
 | **Report** | The structured result of a run: text, JSON, JUnit XML or SARIF. |
 | **Divergence** | A case where a worker's output does not match the expectation or another worker. |
 | **Worker error** | A worker failed to start, crashed, timed out or violated the protocol. Not a divergence. |

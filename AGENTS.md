@@ -40,6 +40,8 @@ it, with a report that names the case and the field"**.
 | Process | `docs/methodology.md` |
 | Where an LLM fits, and where it must not | `docs/llm-role.md` |
 | Use cases, V1 scope and adoption signals | `docs/use-cases.md` |
+| Robustness invariants, error taxonomy and V1 cut | `docs/robustness.md` |
+| Wave scopes and exit criteria | `docs/waves.md` |
 | Enterprise controls, evidence and failure actions | `docs/enterprise-controls.md` |
 
 If two sources conflict, stop and report the conflict. Do not silently pick the convenient one.

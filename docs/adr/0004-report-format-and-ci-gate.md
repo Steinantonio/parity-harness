@@ -24,8 +24,9 @@ That is enough for a demo and not enough for a product.
    |---|---|
    | `0` | All cases matched |
    | `1` | At least one divergence |
-   | `2` | Config, case or protocol error |
+   | `2` | Config, case, protocol or worker error |
    | `3` | `contractVersion` mismatch (gate) |
+   | `4` | Internal harness error (a bug in the harness, not in the user's code) |
 
 4. **The report model is format-independent.** Reporters render the same model; they never compare.
 5. **No wall-clock timestamp in JSON by default.** Determinism (AC-001-09) matters more than a timestamp;
@@ -62,6 +63,14 @@ That is enough for a demo and not enough for a product.
 
 ## Follow-up
 
-- SPEC-002 adds the GitHub Action and the JUnit/SARIF schema validation in CI.
+- JUnit and SARIF are V1 formats; schema validation in CI is part of Wave 3. SPEC-002 adds the GitHub
+  Action and native annotations.
 - `docs/comparators.md` and the report docs share the same field names.
 - A future `parity report --from report.json` can re-render without re-running.
+
+## Amendment (2026-11-22) — exit `4` and the V1 cut
+
+The pipeline is the primary value surface, so JUnit and SARIF move from “later” to V1. The exit-code table
+gains `4` for an internal harness error: a bug in the harness must never be reported as a divergence (`1`)
+or as a user configuration error (`2`). The distinction is what protects the user's trust when the tool
+itself is wrong.

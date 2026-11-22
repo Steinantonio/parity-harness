@@ -90,3 +90,9 @@ expectation and a generated one visible.
 - `docs/comparators.md` documents each comparator with examples and blind spots.
 - `multiset`, `sequence` and `hash` are v0.3 candidates, not v0.1.
 - `parity explain <case>` prints the comparator and its blind spot.
+
+## Amendment (2026-11-22) — V1 ships four comparators
+
+The V1 cut ships `ids`, `exact`, `json-subset` and `tolerance`. `unordered-set` is deferred to SPEC-002
+because its duplicate semantics need a `multiset` decision; shipping it early would add a false-negative
+surface before the self-test and mutation score are in place.

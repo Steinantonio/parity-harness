@@ -2,7 +2,7 @@
 
 - **Status:** living document
 - **Owner:** orchestrator
-- **Last updated:** 2026-11-21
+- **Last updated:** 2026-11-22
 
 A requirement without an acceptance criterion is a wish. A criterion without evidence is a claim. This table
 keeps both honest.
@@ -19,14 +19,20 @@ keeps both honest.
 | R-06 Prove the suite can fail (`mutant`) | SPEC-001 | draft |
 | R-07 Windows and Linux, UTF-8 | SPEC-001 | draft |
 | R-08 Five-minute demo, no keys | SPEC-001 | draft |
-| R-09 JUnit and SARIF reports | SPEC-002 | not started |
+| R-09 JUnit and SARIF reports | SPEC-001 | draft |
 | R-10 HTTP and MCP transports | SPEC-002 | not started |
-| R-11 GitHub Action | SPEC-002 | not started |
-| R-12 Stable exit codes | SPEC-002 | not started |
+| R-11 GitHub Action and native annotations | SPEC-002 | not started |
+| R-12 Stable exit codes | SPEC-001 | draft |
 | R-13 Plugin API | SPEC-003 | not started |
 | R-14 Case generator, labeled | SPEC-003 | not started |
 | R-15 Contract registry | SPEC-003 | not started |
 | R-16 Versioned, semver-stable config | SPEC-003 | not started |
+| R-17 Deterministic report and hashes | SPEC-001 | draft |
+| R-18 `parity selftest` | SPEC-001 | draft |
+| R-19 Error taxonomy and exit codes | SPEC-001 | draft |
+| R-20 Library API (`run()` → `Report`) | SPEC-001 | draft |
+| R-21 No-flaky and mutation score | SPEC-001 | draft |
+| R-22 Security/trust boundary | SPEC-001 | draft |
 
 ## 2. SPEC-001 criteria to evidence
 
@@ -44,6 +50,9 @@ keeps both honest.
 | AC-001-10 | UTF-8 and locale are explicit | `docs/evidence/AC-001-10.md` | pending |
 | AC-001-11 | Worker protocol is request/response | `docs/evidence/AC-001-11.md` | pending |
 | AC-001-12 | Five-minute demo | `docs/evidence/AC-001-12.md` | pending |
+| AC-001-13 | Selftest proves the harness | `docs/evidence/AC-001-13.md` | pending |
+| AC-001-14 | Library and CLI agree | `docs/evidence/AC-001-14.md` | pending |
+| AC-001-15 | Error taxonomy is explicit | `docs/evidence/AC-001-15.md` | pending |
 
 ## 3. Documentation evidence (v0.0)
 
@@ -64,6 +73,8 @@ keeps both honest.
 | LLM boundary | `docs/llm-role.md` | draft |
 | Use cases | `docs/use-cases.md` | draft |
 | Enterprise controls | `docs/enterprise-controls.md` | draft |
+| Robustness contract | `docs/robustness.md` | draft |
+| Waves | `docs/waves.md` | draft |
 
 ## 4. Rules
 

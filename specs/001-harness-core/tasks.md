@@ -28,6 +28,8 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 | T-015 | External review of SPEC-001 (3 reviewers) | [ ] | review notes in `docs/evidence/` |
 | T-016 | Close blocking questions Q-01…Q-07 | [ ] | decisions in spec §8 |
 | T-017 | Approve SPEC-001 | [ ] | status changes to `approved` |
+| T-018 | Write `docs/robustness.md` (10 invariants, error taxonomy, V1 cut) | [x] | file exists |
+| T-019 | Write `docs/waves.md` (Wave 0–6 scopes) | [x] | file exists |
 
 ## Phase P1 — Skeleton and protocol
 
@@ -44,6 +46,10 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 | T-028 | `parity doctor` | [ ] | AC-001-10 |
 | T-029 | Text report with first-divergence naming | [ ] | AC-001-03 |
 | T-030 | Determinism test and UTF-8 test | [ ] | AC-001-09, 10 |
+| T-031 | Error taxonomy and exit codes `0/1/2/3/4` | [ ] | AC-001-15 |
+| T-032 | `parity selftest` fixture repo and runner | [ ] | AC-001-13 |
+| T-033 | Deterministic report with contract/case hashes and worker versions | [ ] | AC-001-09 |
+| T-034 | Library API skeleton (`run()` → `Report`) | [ ] | AC-001-14 |
 
 ## Phase P2 — Comparison and reports
 
@@ -53,12 +59,16 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 | T-041 | Comparator `exact` | [ ] | AC-001-05 |
 | T-042 | Comparator `json-subset` | [ ] | AC-001-05 |
 | T-043 | Comparator `tolerance` | [ ] | AC-001-05 |
-| T-044 | Comparator `unordered-set` + `multiset` decision | [ ] | AC-001-05 |
+| T-044 | Defer `unordered-set` / `multiset` to SPEC-002 | [x] | scope decision |
 | T-045 | JSON report | [ ] | AC-001-06 |
 | T-046 | JUnit XML report | [ ] | AC-001-06 |
 | T-047 | SARIF report | [ ] | AC-001-06 |
 | T-048 | `parity gate` | [ ] | AC-001-04 |
 | T-049 | `parity explain <case>` | [ ] | AC-001-05 |
+| T-050 | `mask` for volatile fields | [ ] | AC-001-05 |
+| T-051 | Property-based tests for comparators | [ ] | AC-001-05 |
+| T-052 | Mutation score ≥ 80% for the comparator core | [ ] | AC-001-07 |
+| T-053 | Negative controls: known-equal and known-different corpus | [ ] | AC-001-05 |
 
 ## Phase P3 — Falsifiability and CI
 
@@ -70,6 +80,11 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 | T-063 | CI workflow: python, node, dotnet, cross-platform | [ ] | AC-001-10 |
 | T-064 | Benchmark: 100 cases × 3 workers | [ ] | NFR |
 | T-065 | Release checklist and evidence log | [ ] | all |
+| T-066 | `--non-interactive`, `--no-color`, `--quiet`, `--output-dir` | [ ] | AC-001-06 |
+| T-067 | JUnit/SARIF schema validation in CI | [ ] | AC-001-06 |
+| T-068 | No-flaky: 100 repeated runs, no retry | [ ] | NFR |
+| T-069 | Public library API docs and example | [ ] | AC-001-14 |
+| T-070 | PyPI package and five-minute quick start | [ ] | AC-001-12 |
 
 ## Phase P4 — Out of scope for SPEC-001
 
@@ -79,8 +94,13 @@ and SPEC-003 (not written yet).
 ## Definition of done for v0.1
 
 - [ ] SPEC-001 approved.
-- [ ] All AC-001-01…12 have evidence in `docs/evidence/`.
+- [ ] All AC-001-01…15 have evidence in `docs/evidence/`.
+- [ ] `parity selftest` is green.
 - [ ] `parity mutant` fails when it should and passes when it should.
+- [ ] Mutation score for the comparator core is ≥ 80%.
+- [ ] No flaky test; 100 repeated runs are green without retries.
+- [ ] The library and the CLI produce the same report for the same inputs.
+- [ ] The 10 invariants in `docs/robustness.md` are not violated.
 - [ ] Demo runs on a clean clone, Windows and Linux, in under five minutes.
 - [ ] No paid dependency, no secret, no network required for the core demo.
 - [ ] README quick start matches the real commands.

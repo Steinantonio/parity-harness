@@ -59,6 +59,11 @@
 - Reframed “small CLI” as **“small surface, strong guarantees”**: README principle 6, use-cases §2,
   spec §6–7, methodology §6, AGENTS §8 and risk R-18. The V1 may carry more code, dependencies and tests
   if that buys determinism, a self-test and a mutation score.
+- Registered the **robust V1** in `docs/robustness.md` (10 invariants, error taxonomy, self-proof, V1 cut)
+  and the wave plan in `docs/waves.md` (Wave 0–6).
+- Adjusted the V1 cut: `parity selftest`, library API, `mask`, JUnit/SARIF and exit code `4` are in;
+  `unordered-set`, HTTP/MCP, plugin, `record` and parallel are out. Updated use-cases, roadmap, spec
+  (AC-001-13…15), plan, tasks, traceability and risks R-19…R-21.
 
 ## Open
 

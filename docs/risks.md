@@ -2,7 +2,7 @@
 
 - **Status:** living document
 - **Owner:** orchestrator
-- **Last updated:** 2026-11-21
+- **Last updated:** 2026-11-22
 
 Scoring: **L** = likelihood (1 low, 3 high), **I** = impact (1 low, 3 high). A risk with L×I ≥ 6 needs a
 named mitigation and a trigger.
@@ -27,6 +27,9 @@ named mitigation and a trigger.
 | R-16 | **LLM as comparator/oracle**: destroys determinism and falsifiability | 2 | 3 | Constitution Article 6 + README; no model call in `compare.py`; a PR adding one is rejected | A proposal to use "LLM-as-judge" for equality | architect |
 | R-17 | **AI-generated cases look plausible but encode the wrong expectation** | 3 | 3 | `source: llm`/`reference` + `reviewedBy`; hand-derived default; negative control per suite | A generated case is committed without review | conformance engineer |
 | R-18 | **Harness flakiness**: a real divergence passes, or a match fails intermittently | 2 | 3 | Deterministic core; `parity selftest`; mutation score; no retries; Windows + Linux; repeated run | A test fails on one OS or passes on retry | conformance engineer |
+| R-19 | **False positive**: a match is reported as a divergence | 3 | 3 | Comparators, `mask`, NFC, property tests, `explain` | A user reports a false alarm | conformance engineer |
+| R-20 | **False negative**: a divergence is reported as a match | 2 | 3 | Mutant per comparator, non-empty output, version check, no silent skip, waiver expiry | A real drift passes CI | conformance engineer |
+| R-21 | **Wrong diagnosis**: a harness bug is shown as a divergence | 2 | 3 | Exit `4`, error taxonomy, report sections | A user blames the implementation for a harness bug | architect |
 
 ## Top three, in plain language
 

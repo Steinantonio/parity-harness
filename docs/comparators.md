@@ -84,6 +84,8 @@ equality assertion. Document the value and why it was chosen.
 
 ## 5. `unordered-set` — same elements, any order
 
+> **Status:** not in V1. Deferred to SPEC-002 with the `multiset` decision.
+
 **Use for:** capability lists, tag sets, any collection where order is not part of the claim.
 
 **Semantics:** the output and the expectation contain the same elements, in any order. Duplicates collapse.

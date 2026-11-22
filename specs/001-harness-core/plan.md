@@ -4,20 +4,22 @@
 - **Owner:** architect
 - **Spec:** [`spec.md`](spec.md)
 - **ADRs:** 0001 (docs first), 0002 (worker protocol), 0003 (vectors/comparators), 0004 (report/CI)
-- **Last updated:** 2026-11-21
+- **Last updated:** 2026-11-22
 
 ## 1. Architecture overview
 
 ```
+┌──────────────────────────────┐   ┌──────────────────────────────┐
+│ CLI (parity)                 │   │ Library API (parity_harness) │
+│ init · run · gate · mutant   │   │ run() → Report               │
+│ doctor · selftest · explain  │   │ Contract · Case · Worker     │
+└──────────────┬───────────────┘   └──────────────┬───────────────┘
+               └──────────────────┬───────────────┘
+                                  ▼
 ┌──────────────────────────────────────────────────────────────┐
-│ CLI (parity)                                                 │
-│  init · doctor · run · gate · mutant · explain               │
-└───────────────┬──────────────────────────────────────────────┘
-                │
-┌───────────────▼──────────────────────────────────────────────┐
 │ Core (pure)                                                  │
 │  config loader · case loader · comparator registry           │
-│  gate · mutant planner · report model                        │
+│  gate · mutant planner · report model · error taxonomy       │
 └───────────────┬──────────────────────────────────────────────┘
                 │
 ┌───────────────▼──────────────────────────────────────────────┐
@@ -46,6 +48,9 @@ the OS. Reporters consume a plain report model, so adding a format never changes
 | `report` | Build the report model; render text/JSON/JUnit/SARIF | Compare outputs |
 | `gate` | Compare `contractVersion` across config and workers | Run cases |
 | `mutant` | Produce a controlled divergence and assert the suite fails | Modify a user's repository |
+| `selftest` | Run known fixtures and compare expected outcomes | Compare user cases |
+| `errors` | Error codes, exit-code mapping and hints | Decide pass/fail |
+| `api` | Public `run()` and `Report`; the CLI uses it | Render terminal output |
 | `scaffold` | Write the `init` template | Overwrite existing files without `--force` |
 
 ## 3. Config schema (v0.1)
@@ -184,6 +189,8 @@ parity-harness/
     traceability.md
     methodology.md
     comparators.md
+    robustness.md
+    waves.md
     adr/
     research/
     evidence/
@@ -196,14 +203,17 @@ parity-harness/
       tasks.md
   src/parity_harness/
     __init__.py
+    api.py
     cli.py
     config.py
     cases.py
+    errors.py
     supervisor.py
     compare.py
     report.py
     gate.py
     mutant.py
+    selftest.py
     scaffold.py
     transports/
       stdio.py
@@ -227,13 +237,15 @@ parity-harness/
 
 ## 7. Phases
 
-| Phase | Deliverable | Exit criterion | Estimate |
-|---|---|---|---|
-| P0 | Documentation, spec, ADRs, research | SPEC-001 approved; blocking questions closed | 2–3 days |
-| P1 | Skeleton, config, cases, supervisor, 2 workers, `init`, `doctor` | AC-001-01, 02, 09, 10, 11, 12 | 4–6 days |
-| P2 | Comparators, text/JSON reports, gate | AC-001-04, 05, 06 | 3–4 days |
-| P3 | JUnit/SARIF, mutant, CI, demo scripts | AC-001-03, 07, 08 | 3–4 days |
-| P4 | HTTP/MCP transports, GitHub Action, plugin API | SPEC-002/003 | 2–3 weeks |
+| Phase | Wave | Deliverable | Exit criterion | Estimate |
+|---|---|---|---|---|
+| P0 | 0 | Documentation, robustness, waves | SPEC-001 approved; blocking questions closed | 2–3 days |
+| P1 | 1 | Trust foundation: skeleton, validation, supervisor, errors, report, `doctor`, `selftest` | AC-001-08, 09, 10, 11, 13 | 5–7 days |
+| P2 | 2 | Comparison: 4 comparators, `mask`, `explain`, property tests, mutant | AC-001-05, 07, 14 | 4–6 days |
+| P3 | 3 | Pipeline: JUnit/SARIF, non-interactive, exit codes, CI | AC-001-06, 09, 10 | 3–5 days |
+| P4 | 4 | Hybrid + onboarding: library API, `init`, demo, PyPI | AC-001-01, 12, 15 | 4–6 days |
+| P5 | 5 | Community launch | 3 contracts or 5 real-case issues | 1–2 weeks |
+| P6 | 6 | Transports, plugins, `record`, parallel | Demand-driven | later |
 
 The estimate is for one focused developer. It assumes the demo is the reference and no new language runtime
 is added beyond Python, Node and .NET.
@@ -255,7 +267,11 @@ is added beyond Python, Node and .NET.
 | Unit — comparators | Each comparator passes a known match and fails a known divergence | pytest + mutant fixtures |
 | Integration — supervisor | NDJSON order, timeout, kill tree, stderr capture | pytest + fake workers |
 | Integration — demo | Two workers, ten cases, green report | script |
+| Self-test | The harness detects known failures | `parity selftest` |
+| Property-based — comparators | Reflexivity, subset semantics, tolerance boundaries | Hypothesis/fast-check |
+| Library/CLI parity | Both surfaces produce the same report | pytest |
 | Mutant | The suite fails when a worker is mutated | `parity mutant` |
+| No-flaky | 100 repeated runs, no retry | CI job |
 | Cross-platform | Windows and Linux produce the same report | CI matrix |
 | Negative control | A deliberately wrong expectation fails | fixture |
 
