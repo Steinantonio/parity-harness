@@ -54,6 +54,8 @@
 - Added `docs/use-cases.md`: eight use cases, the V1 slice, adoption signals and the launch checklist.
 - Recorded the V1 positioning — MIT, free, no sales motion — in `docs/brief.md`, `docs/roadmap.md` and
   `docs/enterprise-controls.md`.
+- Added `docs/research/0004-competitive-landscape.md`: direct competitors (`difftest`, `serify`), adjacent
+  tools, standards suites, academic prior art, a comparison matrix and the “what we must not claim” table.
 
 ## Open
 

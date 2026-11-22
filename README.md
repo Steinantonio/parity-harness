@@ -89,6 +89,7 @@ internals, and never trusts its output as an expectation.
 | [`docs/research/0001-current-harness-audit.md`](docs/research/0001-current-harness-audit.md) | What the demo already proves, and what is RAG-specific |
 | [`docs/research/0002-environment-matrix.md`](docs/research/0002-environment-matrix.md) | Languages, OSes, transports and limits in scope |
 | [`docs/research/0003-case-catalog.md`](docs/research/0003-case-catalog.md) | The cases that will prove the harness works |
+| [`docs/research/0004-competitive-landscape.md`](docs/research/0004-competitive-landscape.md) | What already exists, what overlaps, and what we must not claim |
 | [`docs/adr/`](docs/adr/) | The decisions, and the alternatives rejected |
 | [`docs/risks.md`](docs/risks.md) | What can go wrong, and the mitigation |
 | [`docs/glossary.md`](docs/glossary.md) | The vocabulary, so two people mean the same thing |
@@ -111,8 +112,12 @@ internals, and never trusts its output as an expectation.
 
 ## Related work
 
+- [difftest](https://github.com/nalediym/difftest) — the closest generic CLI: run two programs with the
+  same inputs, compare stdout and exit code. No contract, comparators, version gate or mutant.
 - [serify](https://github.com/chengxilo/serify) — cross-language serialization conformance, same worker
   shape, narrower domain.
+- [MCP conformance](https://github.com/modelcontextprotocol/conformance) — the official protocol
+  conformance suite for MCP clients and servers.
 - [Specmatic](https://specmatic.io/) — spec-as-contract for API schemas, OSS core + enterprise.
 - [Pact](https://pact.io/) / [PactFlow](https://pactflow.io/) — consumer-driven contract testing for
   services.

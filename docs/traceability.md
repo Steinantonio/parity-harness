@@ -57,6 +57,7 @@ keeps both honest.
 | Current harness audit | `docs/research/0001-current-harness-audit.md` | done |
 | Environment matrix | `docs/research/0002-environment-matrix.md` | draft |
 | Case catalog | `docs/research/0003-case-catalog.md` | draft |
+| Competitive landscape | `docs/research/0004-competitive-landscape.md` | draft |
 | ADRs | `docs/adr/0001…0004` | done |
 | Risks | `docs/risks.md` | done |
 | Glossary | `docs/glossary.md` | done |

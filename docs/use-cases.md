@@ -144,6 +144,8 @@ issues with real cases**. If not, keep the repo as a portfolio and article artif
 - [`docs/llm-role.md`](llm-role.md) — where the LLM fits and where it must not.
 - [`docs/enterprise-controls.md`](enterprise-controls.md) — how an adopter can use it as a control.
 - [`docs/research/0003-case-catalog.md`](research/0003-case-catalog.md) — the technical cases V1 must pass.
+- [`docs/research/0004-competitive-landscape.md`](research/0004-competitive-landscape.md) — what already
+  exists, and what the article must not claim.
 - [`docs/roadmap.md`](roadmap.md) — phases and exit criteria.
 
 ## 10. Open questions
