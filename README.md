@@ -95,6 +95,7 @@ internals, and never trusts its output as an expectation.
 | [`docs/traceability.md`](docs/traceability.md) | Requirement → criterion → evidence |
 | [`docs/methodology.md`](docs/methodology.md) | SDD + AI-DLS as practiced here |
 | [`docs/llm-role.md`](docs/llm-role.md) | Where an LLM fits — and where it must not |
+| [`docs/enterprise-controls.md`](docs/enterprise-controls.md) | How the CLI fits an enterprise control stack, with evidence and failure actions |
 
 ## Design principles
 

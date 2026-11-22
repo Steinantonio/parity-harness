@@ -49,6 +49,8 @@
   cases).
 - Extended the case `source` values to `hand | reference | llm`, with `reviewedBy` required for the last
   two, in ADR-0003, the plan and the case catalog.
+- Added `docs/enterprise-controls.md`: control card, failure-mode table, workflow gates, buying criteria
+  and a two-week pilot plan.
 
 ## Open
 

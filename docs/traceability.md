@@ -60,6 +60,8 @@ keeps both honest.
 | ADRs | `docs/adr/0001…0004` | done |
 | Risks | `docs/risks.md` | done |
 | Glossary | `docs/glossary.md` | done |
+| LLM boundary | `docs/llm-role.md` | draft |
+| Enterprise controls | `docs/enterprise-controls.md` | draft |
 
 ## 4. Rules
 

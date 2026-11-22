@@ -92,6 +92,9 @@ contract. The value is in the proof, not in the model.
 This also explains why the harness stays deterministic and cheap while the ecosystem moves toward models:
 a verification layer that is itself non-deterministic is not a verification layer.
 
+For the enterprise version of this argument — control owner, frequency, evidence and failure action — see
+[`docs/enterprise-controls.md`](enterprise-controls.md).
+
 ## 9. Open questions
 
 | Question | Proposed answer | Owner |
