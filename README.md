@@ -109,6 +109,8 @@ internals, and never trusts its output as an expectation.
 4. **A harness that cannot fail is not a harness.** Every comparator ships with a mutant test that proves
    it can detect drift.
 5. **Language-agnostic by process, not by binding.** The worker protocol is the only integration surface.
+6. **Small surface, strong guarantees.** Few commands, but each one is deterministic, fail-closed and
+   covered by a self-test. “Small” is the API, not the engineering.
 
 ## Related work
 

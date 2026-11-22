@@ -166,6 +166,12 @@ See [`docs/glossary.md`](../../docs/glossary.md). Key terms: **contract**, **wor
 - A `reference` or `llm` expectation (generated from an implementation or proposed by a model) is labeled,
   requires `reviewedBy`, and is never the default.
 - A green run is only valid if the mutant suite has been run at least once for the comparators in use.
+- The harness's own test suite must be deterministic. A flaky test is a bug; a retry that hides it is not a
+  fix.
+- `parity selftest` runs known-pass, known-fail, mutant, timeout and protocol-error fixtures; it is part of
+  CI, not an optional command.
+- Every comparator has a mutation fixture, and the mutation score of the comparator core is a release gate.
+- The same suite must produce the same report on Windows and Linux, twice in a row.
 
 ## 7. Non-functional requirements
 
@@ -175,7 +181,10 @@ See [`docs/glossary.md`](../../docs/glossary.md). Key terms: **contract**, **wor
 | Throughput | 100 cases × 3 workers < 10 s on a laptop | benchmark script, no network |
 | Memory | < 200 MB for the harness process | `ps`/Task Manager on the demo |
 | Portability | Windows 11 + Ubuntu 24.04 | CI matrix |
-| Dependencies | Python stdlib + PyYAML | `pip show` |
+| Reliability | No flaky test; same report twice | repeated run + CI matrix |
+| Self-test | Known pass/fail/mutant/timeout fixtures | `parity selftest` |
+| Mutation score | ≥ 80% for the comparator core | mutation tool |
+| Dependencies | A small set of vetted dependencies, each justified in an ADR | review |
 | No secrets | zero | CI job with no secrets |
 
 ## 8. Open questions

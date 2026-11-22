@@ -56,6 +56,9 @@
   `docs/enterprise-controls.md`.
 - Added `docs/research/0004-competitive-landscape.md`: direct competitors (`difftest`, `serify`), adjacent
   tools, standards suites, academic prior art, a comparison matrix and the “what we must not claim” table.
+- Reframed “small CLI” as **“small surface, strong guarantees”**: README principle 6, use-cases §2,
+  spec §6–7, methodology §6, AGENTS §8 and risk R-18. The V1 may carry more code, dependencies and tests
+  if that buys determinism, a self-test and a mutation score.
 
 ## Open
 

@@ -125,8 +125,11 @@ A change is not done until:
 
 - [ ] The relevant acceptance criterion is named and mapped in `docs/traceability.md`.
 - [ ] Every new comparator has a mutant test.
+- [ ] No flaky test. A retry that hides flakiness is a failure, not a fix.
+- [ ] `parity selftest` is green: known-pass, known-fail, mutant, timeout and protocol-error fixtures.
+- [ ] The mutation score of the comparator core is above the agreed threshold.
 - [ ] `pytest` passes (when code exists) and `dotnet test` passes (when a .NET worker exists).
-- [ ] The demo runs on a clean clone, on Windows and Linux.
+- [ ] The demo runs on a clean clone, on Windows and Linux, twice in a row with the same report.
 - [ ] No contract change without updating the contract document first.
 - [ ] Task status updated in the same change.
 - [ ] No secrets, no debug prints, no dead code, no commented-out blocks.

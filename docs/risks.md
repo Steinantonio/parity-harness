@@ -26,6 +26,7 @@ named mitigation and a trigger.
 | R-15 | **LLM worker is non-deterministic**: parity becomes statistical | 3 | 2 | v0.3 `nondeterministic` mode: `runs: N`, `set`/`distribution`/`invariant` comparators, explicit seed; report says "statistical parity" | A user asks to compare an LLM-backed implementation | architect |
 | R-16 | **LLM as comparator/oracle**: destroys determinism and falsifiability | 2 | 3 | Constitution Article 6 + README; no model call in `compare.py`; a PR adding one is rejected | A proposal to use "LLM-as-judge" for equality | architect |
 | R-17 | **AI-generated cases look plausible but encode the wrong expectation** | 3 | 3 | `source: llm`/`reference` + `reviewedBy`; hand-derived default; negative control per suite | A generated case is committed without review | conformance engineer |
+| R-18 | **Harness flakiness**: a real divergence passes, or a match fails intermittently | 2 | 3 | Deterministic core; `parity selftest`; mutation score; no retries; Windows + Linux; repeated run | A test fails on one OS or passes on retry | conformance engineer |
 
 ## Top three, in plain language
 

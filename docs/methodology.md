@@ -82,7 +82,10 @@ A phase is done when:
 
 - [ ] Every acceptance criterion in scope has an evidence file.
 - [ ] Every new comparator has a mutant test.
-- [ ] The demo runs on a clean clone, Windows and Linux.
+- [ ] No flaky test. A test that fails intermittently is fixed or removed, never retried into green.
+- [ ] `parity selftest` is green: known-pass, known-fail, mutant, timeout and protocol-error fixtures.
+- [ ] The mutation score of the comparator core is above the agreed threshold.
+- [ ] The demo runs on a clean clone, Windows and Linux, twice in a row with the same report.
 - [ ] The README status table reflects the phase.
 - [ ] The traceability matrix is updated.
 - [ ] No known limitation is hidden; it is in the README or the risk register.

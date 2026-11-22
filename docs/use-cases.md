@@ -29,8 +29,10 @@ If a situation does not have all three, it is not a use case for this tool.
 | Success signal | Installs, issues, PRs, article replies, external contracts | Revenue is not a V1 metric |
 | Distribution | GitHub + PyPI + article | Talks, workshops |
 
-**What “basic parity” means:** the smallest CLI that lets a stranger prove two implementations agree on a
-set of cases, see a readable failure, and wire it into CI. Everything else waits for a signal.
+**What “basic parity” means:** the smallest **surface** that lets a stranger prove two implementations
+agree on a set of cases, see a readable failure, and wire it into CI — with reliability guarantees strong
+enough that a green run means something. Small surface, not small engineering. Everything else waits for a
+signal.
 
 ## 3. The V1 slice
 

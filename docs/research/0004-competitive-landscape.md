@@ -203,8 +203,8 @@ The matrix is the argument: no column has all the `●` in the rows that matter 
 
 Not the technique. Not the conformance suite. Not the worker protocol. The **packaging**:
 
-1. **A small, MIT, language-agnostic CLI** where the contract is an external document, not a schema in a
-   vendor platform.
+1. **A small-surface, MIT, language-agnostic CLI with strong reliability guarantees** where the contract is
+   an external document, not a schema in a vendor platform.
 2. **Hand-derived expectations as the default**, with `reference`/`llm` modes labeled and reviewed.
 3. **A comparator registry** that makes the claim explicit (`ids`, `exact`, `json-subset`, `tolerance`,
    `unordered-set`).
@@ -214,6 +214,10 @@ Not the technique. Not the conformance suite. Not the worker protocol. The **pac
 
 That combination is not common in a single open-source CLI. It is not “invention”; it is **packaging and
 focus**.
+
+Small surface is not small engineering. The V1 may carry more code, dependencies and tests than a minimal
+diff tool if that buys determinism, a self-test and a mutation score. The point is a small **API**, not a
+fragile implementation.
 
 ## 9. What we must not claim
 
