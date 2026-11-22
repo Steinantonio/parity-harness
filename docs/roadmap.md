@@ -2,6 +2,9 @@
 
 No dates. Phases end when their exit criterion is met, not when a calendar says so.
 
+V1 is MIT and free. There is no paid tier and no sales motion; the roadmap is driven by adoption signals
+(see [`docs/use-cases.md`](use-cases.md) §6), not by revenue.
+
 ## v0.0 — Documentation (current)
 
 **Scope:** brief, constitution, SPEC-001, plan, tasks, ADRs, research, risks, glossary, traceability.

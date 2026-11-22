@@ -51,6 +51,9 @@
   two, in ADR-0003, the plan and the case catalog.
 - Added `docs/enterprise-controls.md`: control card, failure-mode table, workflow gates, buying criteria
   and a two-week pilot plan.
+- Added `docs/use-cases.md`: eight use cases, the V1 slice, adoption signals and the launch checklist.
+- Recorded the V1 positioning — MIT, free, no sales motion — in `docs/brief.md`, `docs/roadmap.md` and
+  `docs/enterprise-controls.md`.
 
 ## Open
 

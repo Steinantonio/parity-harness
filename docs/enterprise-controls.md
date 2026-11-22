@@ -8,6 +8,9 @@
 > The CLI does not stop an LLM from making mistakes. It stops a **behavioral** mistake from reaching
 > production without a reproducible, auditable check.
 
+> **Scope note:** V1 is open source, MIT and free. This document describes how an adopter can use the CLI
+> as a control; it is not a commercial offering or a sales plan.
+
 ## 1. The question this answers
 
 Large companies are using LLMs to write code, port libraries, generate SDKs and build MCP servers. The

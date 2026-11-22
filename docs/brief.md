@@ -82,6 +82,8 @@ The harness is successful when the failure in step 4 is **boring** — predictab
 - Performance benchmarking or load testing.
 - Replacing unit tests, Pact, Specmatic or a contract broker.
 - Running untrusted code on our infrastructure.
+- A paid tier or a sales motion in V1. The first version is open source, MIT and free; adoption signals
+  decide whether there is a V2.
 
 ## 7. Constraints
 

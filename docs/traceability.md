@@ -61,6 +61,7 @@ keeps both honest.
 | Risks | `docs/risks.md` | done |
 | Glossary | `docs/glossary.md` | done |
 | LLM boundary | `docs/llm-role.md` | draft |
+| Use cases | `docs/use-cases.md` | draft |
 | Enterprise controls | `docs/enterprise-controls.md` | draft |
 
 ## 4. Rules
