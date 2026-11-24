@@ -11,28 +11,28 @@ keeps both honest.
 
 | Requirement | Spec | Status |
 |---|---|---|
-| R-01 Config defines contract, workers and cases | SPEC-001 | draft |
-| R-02 Same cases, every worker, same order | SPEC-001 | draft |
-| R-03 Explicit, documented comparators | SPEC-001 | draft |
-| R-04 Fail on first divergence, name case and field | SPEC-001 | draft |
-| R-05 Gate on `contractVersion` before cases | SPEC-001 | draft |
-| R-06 Prove the suite can fail (`mutant`) | SPEC-001 | draft |
-| R-07 Windows and Linux, UTF-8 | SPEC-001 | draft |
-| R-08 Five-minute demo, no keys | SPEC-001 | draft |
-| R-09 JUnit and SARIF reports | SPEC-001 | draft |
+| R-01 Config defines contract, workers and cases | SPEC-001 | approved |
+| R-02 Same cases, every worker, same order | SPEC-001 | approved |
+| R-03 Explicit, documented comparators | SPEC-001 | approved |
+| R-04 Fail on first divergence, name case and field | SPEC-001 | approved |
+| R-05 Gate on `contractVersion` before cases | SPEC-001 | approved |
+| R-06 Prove the suite can fail (`mutant`) | SPEC-001 | approved |
+| R-07 Windows and Linux, UTF-8 | SPEC-001 | approved |
+| R-08 Five-minute demo, no keys | SPEC-001 | approved |
+| R-09 JUnit and SARIF reports | SPEC-001 | approved |
 | R-10 HTTP and MCP transports | SPEC-002 | not started |
 | R-11 GitHub Action and native annotations | SPEC-002 | not started |
-| R-12 Stable exit codes | SPEC-001 | draft |
+| R-12 Stable exit codes | SPEC-001 | approved |
 | R-13 Plugin API | SPEC-003 | not started |
 | R-14 Case generator, labeled | SPEC-003 | not started |
 | R-15 Contract registry | SPEC-003 | not started |
 | R-16 Versioned, semver-stable config | SPEC-003 | not started |
-| R-17 Deterministic report and hashes | SPEC-001 | draft |
-| R-18 `parity selftest` | SPEC-001 | draft |
-| R-19 Error taxonomy and exit codes | SPEC-001 | draft |
-| R-20 Library API (`run()` → `Report`) | SPEC-001 | draft |
-| R-21 No-flaky and mutation score | SPEC-001 | draft |
-| R-22 Security/trust boundary | SPEC-001 | draft |
+| R-17 Deterministic report and hashes | SPEC-001 | approved |
+| R-18 `parity selftest` | SPEC-001 | approved |
+| R-19 Error taxonomy and exit codes | SPEC-001 | approved |
+| R-20 Library API (`run()` → `Report`) | SPEC-001 | approved |
+| R-21 No-flaky and mutation score | SPEC-001 | approved |
+| R-22 Security/trust boundary | SPEC-001 | approved |
 
 ## 2. SPEC-001 criteria to evidence
 

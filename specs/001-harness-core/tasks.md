@@ -25,9 +25,9 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 | T-012 | Risk register and glossary | [x] | `docs/risks.md`, `docs/glossary.md` |
 | T-013 | Traceability matrix | [x] | `docs/traceability.md` |
 | T-014 | Issue templates and contributing guide | [x] | `.github/ISSUE_TEMPLATE/`, `CONTRIBUTING.md` |
-| T-015 | External review of SPEC-001 (3 reviewers) | [ ] | review notes in `docs/evidence/` |
-| T-016 | Close blocking questions Q-01…Q-07 | [ ] | decisions in spec §8 |
-| T-017 | Approve SPEC-001 | [ ] | status changes to `approved` |
+| T-015 | Owner review of SPEC-001 | [x] | approved 2026-11-24; external review deferred |
+| T-016 | Close blocking questions Q-01…Q-07 | [x] | decisions in spec §8 |
+| T-017 | Approve SPEC-001 | [x] | status changes to `approved` |
 | T-018 | Write `docs/robustness.md` (10 invariants, error taxonomy, V1 cut) | [x] | file exists |
 | T-019 | Write `docs/waves.md` (Wave 0–6 scopes) | [x] | file exists |
 

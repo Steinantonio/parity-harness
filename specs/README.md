@@ -22,7 +22,7 @@ brief → constitution → spec → plan → tasks → red test → implementati
 
 | Spec | Title | Status | Requirements | Phase |
 |---|---|---|---|---|
-| SPEC-001 | Harness core | **draft** | R-01…R-08 | v0.1 |
+| SPEC-001 | Harness core | **approved** | R-01…R-09, R-12, R-17…R-22 | v0.1 |
 | SPEC-002 | CI and transports | not started | R-09…R-12 | v0.2 |
 | SPEC-003 | Ecosystem and plugins | not started | R-13…R-16 | v0.3 |
 

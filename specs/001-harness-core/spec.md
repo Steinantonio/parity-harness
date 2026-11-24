@@ -1,11 +1,11 @@
 # SPEC-001 — Harness core
 
-- **Status:** draft
+- **Status:** approved
 - **Owner:** architect
 - **Requirements:** R-01…R-09, R-12, R-17…R-22
 - **ADRs:** 0001, 0002, 0003, 0004
 - **Contract impact:** defines the v0.1 config schema, worker protocol, case schema and exit codes
-- **Last updated:** 2026-11-22
+- **Last updated:** 2026-11-24
 
 ## 1. Problem
 
@@ -222,7 +222,9 @@ See [`docs/glossary.md`](../../docs/glossary.md). Key terms: **contract**, **wor
 
 ## 8. Open questions
 
-| ID | Question | Proposed answer | Owner | Blocks |
+All proposed answers below were approved by the owner on 2026-11-24. They are decisions, not suggestions.
+
+| ID | Question | Decision | Owner | Blocks |
 |---|---|---|---|---|
 | Q-01 | Fail fast or aggregate by default? | Fail fast; `--all` aggregates | architect | AC-001-03 |
 | Q-02 | What if a worker logs to stdout? | Protocol on stdout, logs on stderr; `--lenient-stdout` opt-in | conformance engineer | AC-001-11 |
@@ -238,3 +240,4 @@ See [`docs/glossary.md`](../../docs/glossary.md). Key terms: **contract**, **wor
 |---|---|---|---|
 | 2026-11-21 | Draft created | Initial documentation-first pass | pending |
 | 2026-11-22 | V1 robustness cut | Add selftest, library API, mask, exit 4; move `unordered-set` out; add AC-001-13…15 | pending |
+| 2026-11-24 | Approved; Q-01…Q-07 accepted | Owner decision; implementation can start | owner |
