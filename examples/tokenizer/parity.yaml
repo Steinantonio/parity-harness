@@ -1,0 +1,24 @@
+schemaVersion: 1
+
+contract:
+  name: tokenizer
+  version: 1
+  source: contract.md
+
+workers:
+  - id: py
+    command: [python, workers/python/worker.py]
+    timeout: 10s
+  - id: node
+    command: [node, workers/node/worker.mjs]
+    timeout: 10s
+
+cases:
+  file: cases.json
+  defaultCompare: exact
+
+report:
+  formats: [text]
+
+gate:
+  failOn: [version-mismatch, worker-error, divergence]

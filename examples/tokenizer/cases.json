@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "contractVersion": 1,
+  "cases": [
+    {
+      "id": "tokenize-basic",
+      "op": "tokenize",
+      "input": "Rotate the API key!",
+      "expected": ["rotate", "the", "api", "key"],
+      "compare": "exact",
+      "tags": ["basic"],
+      "note": "Punctuation is a separator; case is folded."
+    },
+    {
+      "id": "tokenize-unicode",
+      "op": "tokenize",
+      "input": "Ação crédito",
+      "expected": ["ação", "crédito"],
+      "compare": "exact",
+      "tags": ["unicode"],
+      "note": "Accented letters are letters, not separators."
+    },
+    {
+      "id": "tokenize-empty",
+      "op": "tokenize",
+      "input": "",
+      "expected": [],
+      "compare": "exact",
+      "tags": ["edge"],
+      "note": "Empty input returns no tokens."
+    },
+    {
+      "id": "tokenize-punctuation",
+      "op": "tokenize",
+      "input": "!!! --- ...",
+      "expected": [],
+      "compare": "exact",
+      "tags": ["edge"],
+      "note": "Only separators: no empty tokens."
+    },
+    {
+      "id": "tokenize-mixed",
+      "op": "tokenize",
+      "input": "SEV1-SEV2 escalation",
+      "expected": ["sev1", "sev2", "escalation"],
+      "compare": "exact",
+      "tags": ["mixed"],
+      "note": "Hyphen is a separator; digits are kept."
+    }
+  ]
+}
