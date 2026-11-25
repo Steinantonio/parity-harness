@@ -12,6 +12,8 @@ from parity_harness.cases import CaseFile, load_cases
 from parity_harness.config import Config, load_config
 from parity_harness.errors import ParityError
 from parity_harness.gate import check_contract_versions
+from parity_harness.mutant import DEFAULT_MUTATION, MUTATIONS, check_mutant
+from parity_harness.selftest import run_selftest
 from parity_harness.supervisor import ProcessWorker
 
 
@@ -49,8 +51,14 @@ def _build_parser() -> argparse.ArgumentParser:
     gate.add_argument("--config", default="parity.yaml")
 
     mutant = subparsers.add_parser("mutant", help="prove the suite can fail")
+    mutant.add_argument("--config", default="parity.yaml")
     mutant.add_argument("--case")
-    mutant.add_argument("--mutation")
+    mutant.add_argument("--worker")
+    mutant.add_argument(
+        "--mutation",
+        choices=sorted(MUTATIONS),
+        default=DEFAULT_MUTATION,
+    )
 
     subparsers.add_parser("selftest", help="run known fixtures")
 
@@ -140,6 +148,67 @@ def _gate(config_path: str) -> int:
         _close(workers)
 
 
+def _mutant(
+    config_path: str,
+    case_id: str | None,
+    mutation: str,
+    worker_id: str | None,
+) -> int:
+    try:
+        config, case_file = _load(config_path)
+    except ParityError as exc:
+        print(str(exc), file=sys.stderr)
+        return exc.exit_code
+
+    workers = _make_workers(config)
+    try:
+        results = check_mutant(
+            config,
+            case_file.cases,
+            workers,
+            mutation=mutation,
+            worker_id=worker_id,
+            case_id=case_id,
+        )
+    except ParityError as exc:
+        print(str(exc), file=sys.stderr)
+        return exc.exit_code
+    except Exception as exc:
+        print(f"E_INTERNAL: {exc}", file=sys.stderr)
+        return 4
+    finally:
+        _close(workers)
+
+    exit_code = 0
+    print(f"mutant: {mutation}")
+    for result in results:
+        if result.error is not None:
+            print(f" FAIL {result.worker_id}: {result.error}")
+            exit_code = max(exit_code, 2)
+        elif not result.changed:
+            print(
+                f" FAIL {result.worker_id}: mutation had no effect; "
+                "choose another mutation or case"
+            )
+            exit_code = max(exit_code, 2)
+        elif result.detected:
+            print(
+                f" OK   {result.worker_id}: detected "
+                f"({result.divergences} divergence(s))"
+            )
+        else:
+            print(f" FAIL {result.worker_id}: harness did not detect the mutation")
+            exit_code = max(exit_code, 1)
+    print("mutant: OK" if exit_code == 0 else "mutant: FAILED")
+    return exit_code
+
+
+def _selftest() -> int:
+    report = run_selftest()
+    print(report.render_text())
+    return report.exit_code
+
+
 def _not_implemented(command: str) -> int:
     print(f"{command}: not implemented in this skeleton (Wave 1)", file=sys.stderr)
     return 4
@@ -158,9 +227,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "init":
         return _not_implemented("init")
     if args.command == "mutant":
-        return _not_implemented("mutant")
+        return _mutant(args.config, args.case, args.mutation, args.worker)
     if args.command == "selftest":
-        return _not_implemented("selftest")
+        return _selftest()
     if args.command == "explain":
         return _not_implemented("explain")
     return _not_implemented(str(args.command))

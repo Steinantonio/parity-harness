@@ -35,35 +35,35 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 
 | ID | Task | Status | AC |
 |---|---|---|---|
-| T-020 | Create package skeleton and `parity` entry point | [ ] | AC-001-01 |
-| T-021 | Config loader with strict unknown-key rejection | [ ] | AC-001-01 |
-| T-022 | Case loader with schema validation | [ ] | AC-001-05 |
-| T-023 | Worker supervisor: spawn, NDJSON, order, timeout, kill tree | [ ] | AC-001-08, 11 |
-| T-024 | `describe`/`run` protocol client | [ ] | AC-001-11 |
-| T-025 | Python demo worker (tokenize/search) | [ ] | AC-001-01 |
-| T-026 | Node demo worker (tokenize/search) | [ ] | AC-001-01 |
+| T-020 | Create package skeleton and `parity` entry point | [x] | `pyproject.toml`, `src/parity_harness/` |
+| T-021 | Config loader with strict unknown-key rejection | [x] | `config.py`, `tests/test_config.py` |
+| T-022 | Case loader with schema validation | [x] | `cases.py`, `tests/test_cases.py` |
+| T-023 | Worker supervisor: spawn, NDJSON, order, timeout, kill tree | [x] | `supervisor.py`, `tests/test_supervisor.py` |
+| T-024 | `describe`/`run` protocol client | [x] | `supervisor.py`, `tests/test_supervisor.py` |
+| T-025 | Python demo worker (tokenize/search) | [x] | `examples/tokenizer/workers/python/worker.py` |
+| T-026 | Node demo worker (tokenize/search) | [x] | `examples/tokenizer/workers/node/worker.mjs` |
 | T-027 | `parity init` scaffold | [ ] | AC-001-01 |
-| T-028 | `parity doctor` | [ ] | AC-001-10 |
-| T-029 | Text report with first-divergence naming | [ ] | AC-001-03 |
-| T-030 | Determinism test and UTF-8 test | [ ] | AC-001-09, 10 |
-| T-031 | Error taxonomy and exit codes `0/1/2/3/4` | [ ] | AC-001-15 |
-| T-032 | `parity selftest` fixture repo and runner | [ ] | AC-001-13 |
+| T-028 | `parity doctor` | [x] | `cli.py` `_doctor`, 4 checks green |
+| T-029 | Text report with first-divergence naming | [x] | `report.py`, `tests/test_api.py` |
+| T-030 | Determinism test and UTF-8 test | [ ] | UTF-8 covered; determinism pending |
+| T-031 | Error taxonomy and exit codes `0/1/2/3/4` | [x] | `errors.py`, `tests/test_errors.py` |
+| T-032 | `parity selftest` fixture repo and runner | [x] | `selftest.py`, `tests/test_selftest.py` |
 | T-033 | Deterministic report with contract/case hashes and worker versions | [ ] | AC-001-09 |
-| T-034 | Library API skeleton (`run()` → `Report`) | [ ] | AC-001-14 |
+| T-034 | Library API skeleton (`run()` → `Report`) | [x] | `api.py`, `tests/test_api.py` |
 
 ## Phase P2 — Comparison and reports
 
 | ID | Task | Status | AC |
 |---|---|---|---|
-| T-040 | Comparator registry and `ids` | [ ] | AC-001-05 |
-| T-041 | Comparator `exact` | [ ] | AC-001-05 |
+| T-040 | Comparator registry and `ids` | [x] | `compare.py`, `tests/test_compare.py` |
+| T-041 | Comparator `exact` | [x] | `compare.py`, `tests/test_compare.py` |
 | T-042 | Comparator `json-subset` | [ ] | AC-001-05 |
 | T-043 | Comparator `tolerance` | [ ] | AC-001-05 |
 | T-044 | Defer `unordered-set` / `multiset` to SPEC-002 | [x] | scope decision |
 | T-045 | JSON report | [ ] | AC-001-06 |
 | T-046 | JUnit XML report | [ ] | AC-001-06 |
 | T-047 | SARIF report | [ ] | AC-001-06 |
-| T-048 | `parity gate` | [ ] | AC-001-04 |
+| T-048 | `parity gate` | [x] | `gate.py`; `parity gate` exits 0 with 2 workers |
 | T-049 | `parity explain <case>` | [ ] | AC-001-05 |
 | T-050 | `mask` for volatile fields | [ ] | AC-001-05 |
 | T-051 | Property-based tests for comparators | [ ] | AC-001-05 |
@@ -74,7 +74,7 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 
 | ID | Task | Status | AC |
 |---|---|---|---|
-| T-060 | `parity mutant` with three mutations | [ ] | AC-001-07 |
+| T-060 | `parity mutant` with three mutations | [x] | `mutant.py` (4 mutations), `tests/test_mutant.py` |
 | T-061 | Mutant fixtures for every comparator | [ ] | AC-001-07 |
 | T-062 | Demo scripts (`demo.ps1`, `demo.sh`) | [ ] | AC-001-12 |
 | T-063 | CI workflow: python, node, dotnet, cross-platform | [ ] | AC-001-10 |

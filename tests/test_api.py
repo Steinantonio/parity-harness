@@ -3,39 +3,15 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from fakes import FakeWorker
+
 from parity_harness.api import run
 from parity_harness.cases import Case, load_cases
 from parity_harness.config import load_config
 from parity_harness.errors import ErrorCode, ParityError
-from parity_harness.supervisor import WorkerDescription
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples" / "tokenizer" / "parity.yaml"
-
-
-class FakeWorker:
-    def __init__(
-        self,
-        worker_id: str = "fake",
-        version: int = 1,
-        outputs: dict[str, Any] | None = None,
-        error: ParityError | None = None,
-    ) -> None:
-        self.id = worker_id
-        self.version = version
-        self.outputs = outputs or {}
-        self.error = error
-
-    def describe(self) -> WorkerDescription:
-        return WorkerDescription(self.id, self.version, ("tokenize",))
-
-    def run(self, case: Case) -> Any:
-        if self.error is not None:
-            raise self.error
-        return self.outputs.get(case.id, case.expected)
-
-    def close(self) -> None:
-        pass
 
 
 def load() -> tuple[Any, tuple[Case, ...]]:
@@ -50,6 +26,30 @@ def test_green_run() -> None:
     assert report.ok
     assert report.exit_code == 0
     assert len(report.comparisons) == 5
+
+
+def test_every_worker_runs_every_case_in_order() -> None:
+    config, cases = load()
+    first, second = FakeWorker("a"), FakeWorker("b")
+    report = run(config, cases, [first, second], fail_fast=False)
+    expected_order = [case.id for case in cases]
+    assert first.calls == expected_order
+    assert second.calls == expected_order
+    assert [comparison.worker_id for comparison in report.comparisons] == [
+        "a",
+        "b",
+    ] * len(cases)
+
+
+def test_text_report_names_case_field_and_values() -> None:
+    config, cases = load()
+    report = run(
+        config, cases, [FakeWorker(outputs={"tokenize-unicode": ["wrong"]})]
+    )
+    text = report.render_text()
+    assert "FAIL tokenize-unicode [fake]" in text
+    assert "expected=['ação', 'crédito']" in text
+    assert "actual=['wrong']" in text
 
 
 def test_divergence_is_exit_one() -> None:

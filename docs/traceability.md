@@ -2,7 +2,7 @@
 
 - **Status:** living document
 - **Owner:** orchestrator
-- **Last updated:** 2026-11-22
+- **Last updated:** 2026-11-25
 
 A requirement without an acceptance criterion is a wish. A criterion without evidence is a claim. This table
 keeps both honest.
@@ -39,20 +39,20 @@ keeps both honest.
 | AC | What it proves | Evidence | Status |
 |---|---|---|---|
 | AC-001-01 | `init` scaffolds a runnable project | `docs/evidence/AC-001-01.md` | pending |
-| AC-001-02 | Same cases, every worker, same order | `docs/evidence/AC-001-02.md` | pending |
-| AC-001-03 | Divergence names case and field | `docs/evidence/AC-001-03.md` | pending |
-| AC-001-04 | Version gate runs before cases | `docs/evidence/AC-001-04.md` | pending |
-| AC-001-05 | Comparators are explicit and validated | `docs/evidence/AC-001-05.md` | pending |
+| AC-001-02 | Same cases, every worker, same order | `docs/evidence/AC-001-02.md` | done |
+| AC-001-03 | Divergence names case and field | `docs/evidence/AC-001-03.md` | done |
+| AC-001-04 | Version gate runs before cases | `docs/evidence/AC-001-04.md` | done |
+| AC-001-05 | Comparators are explicit and validated | `tests/test_compare.py`; `json-subset` and `tolerance` pending | partial |
 | AC-001-06 | Reports are consumable | `docs/evidence/AC-001-06.md` | pending |
-| AC-001-07 | Mutant proves the suite can fail | `docs/evidence/AC-001-07.md` | pending |
-| AC-001-08 | Timeout and crash do not hang | `docs/evidence/AC-001-08.md` | pending |
+| AC-001-07 | Mutant proves the suite can fail | `docs/evidence/AC-001-07.md` | done |
+| AC-001-08 | Timeout and crash do not hang | `docs/evidence/AC-001-08.md` | done |
 | AC-001-09 | Comparison core is deterministic | `docs/evidence/AC-001-09.md` | pending |
-| AC-001-10 | UTF-8 and locale are explicit | `docs/evidence/AC-001-10.md` | pending |
-| AC-001-11 | Worker protocol is request/response | `docs/evidence/AC-001-11.md` | pending |
+| AC-001-10 | UTF-8 and locale are explicit | `tests/test_supervisor.py::test_describe_and_run_unicode`; `straße`/`I`/emoji/CRLF pending | partial |
+| AC-001-11 | Worker protocol is request/response | `docs/evidence/AC-001-11.md` | done |
 | AC-001-12 | Five-minute demo | `docs/evidence/AC-001-12.md` | pending |
-| AC-001-13 | Selftest proves the harness | `docs/evidence/AC-001-13.md` | pending |
-| AC-001-14 | Library and CLI agree | `docs/evidence/AC-001-14.md` | pending |
-| AC-001-15 | Error taxonomy is explicit | `docs/evidence/AC-001-15.md` | pending |
+| AC-001-13 | Selftest proves the harness | `docs/evidence/AC-001-13.md` | done |
+| AC-001-14 | Library and CLI agree | `docs/evidence/AC-001-14.md` | done |
+| AC-001-15 | Error taxonomy is explicit | `docs/evidence/AC-001-15.md` | done |
 
 ## 3. Documentation evidence (v0.0)
 

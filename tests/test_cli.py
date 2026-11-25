@@ -26,3 +26,44 @@ def test_run_example(capsys: pytest.CaptureFixture[str]) -> None:
     assert "OK" in captured.out
     assert "FAILED" not in captured.out
     assert code == 0
+
+
+def test_mutant_example(capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["mutant", "--config", "examples/tokenizer/parity.yaml"])
+    out = capsys.readouterr().out
+    assert "detected" in out
+    assert "mutant: OK" in out
+    assert code == 0
+
+
+def test_selftest_command(capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["selftest"])
+    out = capsys.readouterr().out
+    assert "7/7 fixtures behaved as expected" in out
+    assert code == 0
+
+
+def test_cli_run_matches_library_report(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from parity_harness.api import run as api_run
+    from parity_harness.cases import load_cases
+    from parity_harness.config import load_config
+    from parity_harness.supervisor import ProcessWorker
+
+    config = load_config("examples/tokenizer/parity.yaml")
+    cases = load_cases("examples/tokenizer/cases.json", "exact").cases
+    workers = [
+        ProcessWorker(worker, base_dir=config.path.parent)
+        for worker in config.workers
+    ]
+    try:
+        report = api_run(config, cases, workers)
+    finally:
+        for worker in workers:
+            worker.close()
+
+    code = main(["run", "--config", "examples/tokenizer/parity.yaml"])
+    out = capsys.readouterr().out
+    assert code == report.exit_code
+    assert out.strip() == report.render_text()

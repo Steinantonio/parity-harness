@@ -1,0 +1,36 @@
+from __future__ import annotations
+
+from typing import Any
+
+from parity_harness.cases import Case
+from parity_harness.errors import ParityError
+from parity_harness.supervisor import WorkerDescription
+
+
+class FakeWorker:
+    """In-process worker for core tests. Never touches the OS."""
+
+    def __init__(
+        self,
+        worker_id: str = "fake",
+        version: int = 1,
+        outputs: dict[str, Any] | None = None,
+        error: ParityError | None = None,
+    ) -> None:
+        self.id = worker_id
+        self.version = version
+        self.outputs = outputs or {}
+        self.error = error
+        self.calls: list[str] = []
+
+    def describe(self) -> WorkerDescription:
+        return WorkerDescription(self.id, self.version, ("tokenize",))
+
+    def run(self, case: Case) -> Any:
+        self.calls.append(case.id)
+        if self.error is not None:
+            raise self.error
+        return self.outputs.get(case.id, case.expected)
+
+    def close(self) -> None:
+        pass
