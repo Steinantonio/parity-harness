@@ -38,7 +38,7 @@ keeps both honest.
 
 | AC | What it proves | Evidence | Status |
 |---|---|---|---|
-| AC-001-01 | `init` scaffolds a runnable project | `docs/evidence/AC-001-01.md` | pending |
+| AC-001-01 | `init` scaffolds a runnable project | `docs/evidence/AC-001-01.md` | done |
 | AC-001-02 | Same cases, every worker, same order | `docs/evidence/AC-001-02.md` | done |
 | AC-001-03 | Divergence names case and field | `docs/evidence/AC-001-03.md` | done |
 | AC-001-04 | Version gate runs before cases | `docs/evidence/AC-001-04.md` | done |

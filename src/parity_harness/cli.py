@@ -5,14 +5,17 @@ from __future__ import annotations
 import argparse
 import platform
 import sys
+from pathlib import Path
 
 from parity_harness import __version__
 from parity_harness.api import run as run_parity
 from parity_harness.cases import CaseFile, load_cases
 from parity_harness.config import Config, load_config
 from parity_harness.errors import ParityError
+from parity_harness.explain import find_case, render_case
 from parity_harness.gate import check_contract_versions
 from parity_harness.mutant import DEFAULT_MUTATION, MUTATIONS, check_mutant
+from parity_harness.scaffold import init_project
 from parity_harness.selftest import run_selftest
 from parity_harness.supervisor import ProcessWorker
 
@@ -209,6 +212,32 @@ def _selftest() -> int:
     return report.exit_code
 
 
+def _init(directory: str) -> int:
+    try:
+        result = init_project(Path(directory))
+    except ParityError as exc:
+        print(str(exc), file=sys.stderr)
+        return exc.exit_code
+
+    print(f"created {len(result.files)} file(s) in {result.directory}")
+    for path in result.files:
+        print(f"  {path.relative_to(result.directory)}")
+    print("next: run `parity run --config parity.yaml` inside that directory")
+    return 0
+
+
+def _explain(config_path: str, case_id: str) -> int:
+    try:
+        _, case_file = _load(config_path)
+        case = find_case(case_file.cases, case_id)
+    except ParityError as exc:
+        print(str(exc), file=sys.stderr)
+        return exc.exit_code
+
+    print(render_case(case))
+    return 0
+
+
 def _not_implemented(command: str) -> int:
     print(f"{command}: not implemented in this skeleton (Wave 1)", file=sys.stderr)
     return 4
@@ -225,11 +254,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "gate":
         return _gate(args.config)
     if args.command == "init":
-        return _not_implemented("init")
+        return _init(args.directory)
     if args.command == "mutant":
         return _mutant(args.config, args.case, args.mutation, args.worker)
     if args.command == "selftest":
         return _selftest()
     if args.command == "explain":
-        return _not_implemented("explain")
+        return _explain(args.config, args.case_id)
     return _not_implemented(str(args.command))

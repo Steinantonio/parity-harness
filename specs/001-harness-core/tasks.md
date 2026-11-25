@@ -42,7 +42,7 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 | T-024 | `describe`/`run` protocol client | [x] | `supervisor.py`, `tests/test_supervisor.py` |
 | T-025 | Python demo worker (tokenize/search) | [x] | `examples/tokenizer/workers/python/worker.py` |
 | T-026 | Node demo worker (tokenize/search) | [x] | `examples/tokenizer/workers/node/worker.mjs` |
-| T-027 | `parity init` scaffold | [ ] | AC-001-01 |
+| T-027 | `parity init` scaffold | [x] | `scaffold.py`, `tests/test_scaffold.py`; init → run green |
 | T-028 | `parity doctor` | [x] | `cli.py` `_doctor`, 4 checks green |
 | T-029 | Text report with first-divergence naming | [x] | `report.py`, `tests/test_api.py` |
 | T-030 | Determinism test and UTF-8 test | [ ] | UTF-8 covered; determinism pending |
@@ -64,7 +64,7 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 | T-046 | JUnit XML report | [ ] | AC-001-06 |
 | T-047 | SARIF report | [ ] | AC-001-06 |
 | T-048 | `parity gate` | [x] | `gate.py`; `parity gate` exits 0 with 2 workers |
-| T-049 | `parity explain <case>` | [ ] | AC-001-05 |
+| T-049 | `parity explain <case>` | [x] | `explain.py`, `tests/test_explain.py` |
 | T-050 | `mask` for volatile fields | [ ] | AC-001-05 |
 | T-051 | Property-based tests for comparators | [ ] | AC-001-05 |
 | T-052 | Mutation score ≥ 80% for the comparator core | [ ] | AC-001-07 |

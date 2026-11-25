@@ -56,8 +56,7 @@ and every implementation is checked against the same external artifact.
   out-of-order, version mismatch).
 - Expose the same core as a library: `run()` returns a `Report`; the CLI is an adapter.
 
-Not yet: JSON/JUnit/SARIF report output, `parity init`, `parity explain`, `json-subset`,
-`tolerance`, and the `mask` tests.
+Not yet: JSON/JUnit/SARIF report output, `json-subset`, `tolerance`, and the `mask` tests.
 
 ## Quick start
 
@@ -74,6 +73,14 @@ parity selftest
 `parity run` executes 5 cases against 2 workers and exits `0`. `parity mutant` mutates each
 worker and requires the suite to go red. `parity selftest` runs the seven self-proof fixtures.
 
+To start your own project instead of the example:
+
+```powershell
+parity init demo
+cd demo
+parity run --config parity.yaml
+```
+
 ## Commands
 
 | Command | What it does | Status |
@@ -83,8 +90,8 @@ worker and requires the suite to go red. `parity selftest` runs the seven self-p
 | `parity gate --config parity.yaml` | checks `contractVersion` without running a case | working |
 | `parity mutant --config parity.yaml` | mutates a worker and requires the suite to fail | working |
 | `parity selftest` | runs the seven self-proof fixtures | working |
-| `parity init [dir]` | scaffolds a contract, two workers and three cases | planned |
-| `parity explain <case>` | shows the case, comparator and expectation | planned |
+| `parity init [dir]` | scaffolds a contract, two workers and three cases | working |
+| `parity explain <case>` | shows the case, comparator and expectation | working |
 
 ## What it will not do
 
@@ -120,7 +127,7 @@ internals, and never trusts its output as an expectation.
 |---|---|---|
 | Research | Market study, competitive landscape, use cases | **published** |
 | v0.0 | Brief, constitution, spec, plan, ADRs, robustness, waves | **done** |
-| v0.1 | Robust CLI core: `run`, `gate`, `mutant`, `selftest`, library API, exit codes `0/1/2/3/4` | **in progress** — 2 of 4 comparators, reports and `init` pending |
+| v0.1 | Robust CLI core: `run`, `gate`, `mutant`, `selftest`, `init`, `explain`, library API, exit codes `0/1/2/3/4` | **in progress** — 2 of 4 comparators and reports pending |
 | v0.2 | GitHub Action, native annotations, HTTP/MCP, `unordered-set`, parallel | planned |
 | v0.3 | Plugin API, `record`, `sequence`/`hash`, registry, docs site | planned |
 | v1.0 | Stable config schema, semver, external users | later |
