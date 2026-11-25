@@ -7,9 +7,12 @@ import platform
 import sys
 
 from parity_harness import __version__
+from parity_harness.api import run as run_parity
 from parity_harness.cases import CaseFile, load_cases
 from parity_harness.config import Config, load_config
 from parity_harness.errors import ParityError
+from parity_harness.gate import check_contract_versions
+from parity_harness.supervisor import ProcessWorker
 
 
 def _force_utf8() -> None:
@@ -85,30 +88,56 @@ def _load(config_path: str) -> tuple[Config, CaseFile]:
     return config, case_file
 
 
-def _run(config_path: str) -> int:
+def _make_workers(config: Config) -> list[ProcessWorker]:
+    return [ProcessWorker(worker, base_dir=config.path.parent) for worker in config.workers]
+
+
+def _close(workers: list[ProcessWorker]) -> None:
+    for worker in workers:
+        worker.close()
+
+
+def _run(config_path: str, run_all: bool) -> int:
     try:
         config, case_file = _load(config_path)
     except ParityError as exc:
         print(str(exc), file=sys.stderr)
         return exc.exit_code
 
-    print(f"contract: {config.contract.name} v{config.contract.version}")
-    print(f"workers:  {', '.join(worker.id for worker in config.workers)}")
-    print(f"cases:    {len(case_file.cases)}")
-    print("runner:   not implemented in this skeleton (Wave 1)", file=sys.stderr)
-    return 4
+    workers = _make_workers(config)
+    try:
+        report = run_parity(config, case_file.cases, workers, fail_fast=not run_all)
+    except ParityError as exc:
+        print(str(exc), file=sys.stderr)
+        return exc.exit_code
+    except Exception as exc:
+        print(f"E_INTERNAL: {exc}", file=sys.stderr)
+        return 4
+    finally:
+        _close(workers)
+
+    print(report.render_text())
+    return report.exit_code
 
 
 def _gate(config_path: str) -> int:
     try:
-        config, case_file = _load(config_path)
+        config, _ = _load(config_path)
     except ParityError as exc:
         print(str(exc), file=sys.stderr)
         return exc.exit_code
 
-    print(f"gate: contract {config.contract.name} v{config.contract.version}, {len(case_file.cases)} cases")
-    print("gate:   supervisor not implemented in this skeleton (Wave 1)", file=sys.stderr)
-    return 4
+    workers = _make_workers(config)
+    try:
+        descriptions = {worker.id: worker.describe() for worker in workers}
+        check_contract_versions(config, descriptions)
+        print(f"gate: OK ({len(workers)} workers)")
+        return 0
+    except ParityError as exc:
+        print(str(exc), file=sys.stderr)
+        return exc.exit_code
+    finally:
+        _close(workers)
 
 
 def _not_implemented(command: str) -> int:
@@ -123,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "doctor":
         return _doctor()
     if args.command == "run":
-        return _run(args.config)
+        return _run(args.config, args.all)
     if args.command == "gate":
         return _gate(args.config)
     if args.command == "init":

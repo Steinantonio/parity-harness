@@ -16,6 +16,7 @@ class Comparison:
     status: str  # matched | diverged | error | skipped | waived
     difference: Difference | None = None
     error: str | None = None
+    error_code: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -29,6 +30,8 @@ class Comparison:
             payload["actual"] = self.difference.actual
         if self.error is not None:
             payload["error"] = self.error
+        if self.error_code is not None:
+            payload["errorCode"] = self.error_code
         return payload
 
 
@@ -38,6 +41,7 @@ class Report:
     contract_version: int
     comparisons: list[Comparison] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    error_code: str | None = None
 
     @property
     def ok(self) -> bool:
@@ -46,11 +50,27 @@ class Report:
             for comparison in self.comparisons
         )
 
+    @property
+    def exit_code(self) -> int:
+        if self.error_code == "E_VERSION":
+            return 3
+        if self.error_code == "E_INTERNAL":
+            return 4
+        if self.error_code:
+            return 2
+        if any(comparison.status == "error" for comparison in self.comparisons):
+            return 2
+        if any(comparison.status == "diverged" for comparison in self.comparisons):
+            return 1
+        return 0
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "contract": self.contract,
             "contractVersion": self.contract_version,
             "ok": self.ok,
+            "exitCode": self.exit_code,
+            "errorCode": self.error_code,
             "comparisons": [comparison.to_dict() for comparison in self.comparisons],
             "errors": list(self.errors),
         }

@@ -9,10 +9,64 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from parity_harness.cases import Case
+from parity_harness.compare import compare
 from parity_harness.config import Config
-from parity_harness.report import Report
+from parity_harness.errors import ParityError
+from parity_harness.gate import check_contract_versions
+from parity_harness.report import Comparison, Report
 from parity_harness.supervisor import Worker
 
 
-def run(config: Config, cases: Sequence[Case], workers: Sequence[Worker]) -> Report:
-    raise NotImplementedError("Wave 1: supervisor + comparators")
+def run(
+    config: Config,
+    cases: Sequence[Case],
+    workers: Sequence[Worker],
+    *,
+    fail_fast: bool = True,
+) -> Report:
+    report = Report(contract=config.contract.name, contract_version=config.contract.version)
+
+    try:
+        descriptions = {worker.id: worker.describe() for worker in workers}
+        check_contract_versions(config, descriptions)
+    except ParityError as exc:
+        report.error_code = exc.code.value
+        report.errors.append(str(exc))
+        return report
+
+    for case in cases:
+        if case.status == "skipped":
+            report.comparisons.append(Comparison(case.id, "*", "skipped"))
+            continue
+        if case.status == "known-divergence":
+            report.comparisons.append(Comparison(case.id, "*", "waived"))
+            continue
+
+        for worker in workers:
+            try:
+                output = worker.run(case)
+            except ParityError as exc:
+                report.comparisons.append(
+                    Comparison(
+                        case.id,
+                        worker.id,
+                        "error",
+                        error=str(exc),
+                        error_code=exc.code.value,
+                    )
+                )
+                if fail_fast:
+                    return report
+                continue
+
+            difference = compare(case, output)
+            if difference is None:
+                report.comparisons.append(Comparison(case.id, worker.id, "matched"))
+            else:
+                report.comparisons.append(
+                    Comparison(case.id, worker.id, "diverged", difference=difference)
+                )
+                if fail_fast:
+                    return report
+
+    return report

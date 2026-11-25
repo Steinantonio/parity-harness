@@ -19,9 +19,10 @@ def test_doctor(capsys: pytest.CaptureFixture[str]) -> None:
     assert code in {0, 2}
 
 
-def test_run_loads_example(capsys: pytest.CaptureFixture[str]) -> None:
+def test_run_example(capsys: pytest.CaptureFixture[str]) -> None:
     code = main(["run", "--config", "examples/tokenizer/parity.yaml"])
     captured = capsys.readouterr()
     assert "contract: tokenizer v1" in captured.out
-    assert "cases:    5" in captured.out
-    assert code == 4
+    assert "OK" in captured.out
+    assert "FAILED" not in captured.out
+    assert code == 0

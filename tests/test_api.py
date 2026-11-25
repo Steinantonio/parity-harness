@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from parity_harness.api import run
+from parity_harness.cases import Case, load_cases
+from parity_harness.config import load_config
+from parity_harness.errors import ErrorCode, ParityError
+from parity_harness.supervisor import WorkerDescription
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLE = ROOT / "examples" / "tokenizer" / "parity.yaml"
+
+
+class FakeWorker:
+    def __init__(
+        self,
+        worker_id: str = "fake",
+        version: int = 1,
+        outputs: dict[str, Any] | None = None,
+        error: ParityError | None = None,
+    ) -> None:
+        self.id = worker_id
+        self.version = version
+        self.outputs = outputs or {}
+        self.error = error
+
+    def describe(self) -> WorkerDescription:
+        return WorkerDescription(self.id, self.version, ("tokenize",))
+
+    def run(self, case: Case) -> Any:
+        if self.error is not None:
+            raise self.error
+        return self.outputs.get(case.id, case.expected)
+
+    def close(self) -> None:
+        pass
+
+
+def load() -> tuple[Any, tuple[Case, ...]]:
+    config = load_config(EXAMPLE)
+    cases = load_cases(EXAMPLE.parent / "cases.json", "exact").cases
+    return config, cases
+
+
+def test_green_run() -> None:
+    config, cases = load()
+    report = run(config, cases, [FakeWorker()])
+    assert report.ok
+    assert report.exit_code == 0
+    assert len(report.comparisons) == 5
+
+
+def test_divergence_is_exit_one() -> None:
+    config, cases = load()
+    report = run(config, cases, [FakeWorker(outputs={"tokenize-unicode": ["wrong"]})])
+    assert not report.ok
+    assert report.exit_code == 1
+    assert any(comparison.status == "diverged" for comparison in report.comparisons)
+
+
+def test_version_mismatch_is_exit_three() -> None:
+    config, cases = load()
+    report = run(config, cases, [FakeWorker(version=2)])
+    assert report.exit_code == 3
+    assert report.error_code == "E_VERSION"
+
+
+def test_worker_error_is_exit_two() -> None:
+    config, cases = load()
+    report = run(
+        config,
+        cases,
+        [FakeWorker(error=ParityError(ErrorCode.WORKER, "boom"))],
+    )
+    assert report.exit_code == 2
+    assert any(comparison.status == "error" for comparison in report.comparisons)
+
+
+def test_known_divergence_is_waived() -> None:
+    config, _ = load()
+    waived = [
+        Case(
+            id="waived",
+            op="tokenize",
+            input="x",
+            expected=["x"],
+            compare="exact",
+            status="known-divergence",
+        )
+    ]
+    report = run(config, waived, [FakeWorker()])
+    assert report.ok
+    assert report.comparisons[0].status == "waived"
