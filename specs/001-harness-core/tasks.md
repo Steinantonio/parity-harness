@@ -45,7 +45,7 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 | T-027 | `parity init` scaffold | [x] | `scaffold.py`, `tests/test_scaffold.py`; init → run green |
 | T-028 | `parity doctor` | [x] | `cli.py` `_doctor`, 4 checks green |
 | T-029 | Text report with first-divergence naming | [x] | `report.py`, `tests/test_api.py` |
-| T-030 | Determinism test and UTF-8 test | [ ] | UTF-8 covered; determinism pending |
+| T-030 | Determinism test and UTF-8 test | [x] | `tests/test_report.py` (byte-identical JSON), `tests/test_supervisor.py` (UTF-8) |
 | T-031 | Error taxonomy and exit codes `0/1/2/3/4` | [x] | `errors.py`, `tests/test_errors.py` |
 | T-032 | `parity selftest` fixture repo and runner | [x] | `selftest.py`, `tests/test_selftest.py` |
 | T-033 | Deterministic report with contract/case hashes and worker versions | [ ] | AC-001-09 |
@@ -60,9 +60,9 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 | T-042 | Comparator `json-subset` | [ ] | AC-001-05 |
 | T-043 | Comparator `tolerance` | [ ] | AC-001-05 |
 | T-044 | Defer `unordered-set` / `multiset` to SPEC-002 | [x] | scope decision |
-| T-045 | JSON report | [ ] | AC-001-06 |
-| T-046 | JUnit XML report | [ ] | AC-001-06 |
-| T-047 | SARIF report | [ ] | AC-001-06 |
+| T-045 | JSON report | [x] | `report.py` `to_json`, `tests/test_report.py` |
+| T-046 | JUnit XML report | [x] | `report.py` `to_junit`, `tests/test_report.py` |
+| T-047 | SARIF report | [x] | `report.py` `to_sarif`, `tests/test_report.py` |
 | T-048 | `parity gate` | [x] | `gate.py`; `parity gate` exits 0 with 2 workers |
 | T-049 | `parity explain <case>` | [x] | `explain.py`, `tests/test_explain.py` |
 | T-050 | `mask` for volatile fields | [ ] | AC-001-05 |

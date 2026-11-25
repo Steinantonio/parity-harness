@@ -11,10 +11,11 @@ from parity_harness import __version__
 from parity_harness.api import run as run_parity
 from parity_harness.cases import CaseFile, load_cases
 from parity_harness.config import Config, load_config
-from parity_harness.errors import ParityError
+from parity_harness.errors import ErrorCode, ParityError
 from parity_harness.explain import find_case, render_case
 from parity_harness.gate import check_contract_versions
 from parity_harness.mutant import DEFAULT_MUTATION, MUTATIONS, check_mutant
+from parity_harness.report import Report
 from parity_harness.scaffold import init_project
 from parity_harness.selftest import run_selftest
 from parity_harness.supervisor import ProcessWorker
@@ -108,7 +109,54 @@ def _close(workers: list[ProcessWorker]) -> None:
         worker.close()
 
 
-def _run(config_path: str, run_all: bool) -> int:
+def _render_report(report: Report, fmt: str) -> str:
+    if fmt == "text":
+        return report.render_text()
+    if fmt == "json":
+        return report.to_json()
+    if fmt == "junit":
+        return report.to_junit()
+    if fmt == "sarif":
+        return report.to_sarif()
+    raise ParityError(ErrorCode.CONFIG, f"unknown report format: {fmt}")
+
+
+_EXTENSIONS = {"text": "txt", "json": "json", "junit": "junit.xml", "sarif": "sarif"}
+
+
+def _emit_report(report: Report, formats: list[str], output_dir: str | None) -> None:
+    ordered = list(dict.fromkeys(formats))
+    if output_dir is None:
+        if len(ordered) != 1:
+            raise ParityError(
+                ErrorCode.CONFIG,
+                "multiple report formats require --output-dir",
+                hint="pass --output-dir <dir>",
+            )
+        print(_render_report(report, ordered[0]))
+        return
+
+    directory = Path(output_dir)
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        for fmt in ordered:
+            path = directory / f"report.{_EXTENSIONS[fmt]}"
+            path.write_text(
+                _render_report(report, fmt) + "\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+            print(f"wrote {path}")
+    except OSError as exc:
+        raise ParityError(ErrorCode.CONFIG, f"cannot write report: {exc}") from exc
+
+
+def _run(
+    config_path: str,
+    run_all: bool,
+    reports: list[str] | None,
+    output_dir: str | None,
+) -> int:
     try:
         config, case_file = _load(config_path)
     except ParityError as exc:
@@ -127,7 +175,11 @@ def _run(config_path: str, run_all: bool) -> int:
     finally:
         _close(workers)
 
-    print(report.render_text())
+    try:
+        _emit_report(report, reports or ["text"], output_dir)
+    except ParityError as exc:
+        print(str(exc), file=sys.stderr)
+        return exc.exit_code
     return report.exit_code
 
 
@@ -250,7 +302,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "doctor":
         return _doctor()
     if args.command == "run":
-        return _run(args.config, args.all)
+        return _run(args.config, args.all, args.report, args.output_dir)
     if args.command == "gate":
         return _gate(args.config)
     if args.command == "init":

@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+import json
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from fakes import FakeWorker
+
+from parity_harness.api import run
+from parity_harness.cases import Case, load_cases
+from parity_harness.config import load_config
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLE = ROOT / "examples" / "tokenizer" / "parity.yaml"
+
+
+def load() -> tuple[object, tuple[Case, ...]]:
+    config = load_config(EXAMPLE)
+    cases = load_cases(EXAMPLE.parent / "cases.json", "exact").cases
+    return config, cases
+
+
+def test_json_is_deterministic_and_has_no_timestamp() -> None:
+    config, cases = load()
+    first = run(config, cases, [FakeWorker()]).to_json()
+    second = run(config, cases, [FakeWorker()]).to_json()
+
+    assert first == second
+    assert "timestamp" not in first.lower()
+
+    payload = json.loads(first)
+    assert payload["ok"] is True
+    assert payload["exitCode"] == 0
+    assert len(payload["comparisons"]) == 5
+
+
+def test_junit_names_the_failure() -> None:
+    config, cases = load()
+    report = run(
+        config, cases, [FakeWorker(outputs={"tokenize-unicode": ["wrong"]})]
+    )
+    root = ET.fromstring(report.to_junit().encode("utf-8"))
+
+    assert root.tag == "testsuite"
+    assert root.get("failures") == "1"
+    failure = root.find("./testcase[@name='tokenize-unicode']/failure")
+    assert failure is not None
+    assert "expected=" in (failure.get("message") or "")
+
+
+def test_junit_reports_version_gate_as_error() -> None:
+    config, cases = load()
+    root = ET.fromstring(run(config, cases, [FakeWorker(version=2)]).to_junit().encode("utf-8"))
+    assert root.get("errors") == "1"
+    assert root.find("./testcase[@name='version-gate']/error") is not None
+
+
+def test_sarif_names_the_divergence() -> None:
+    config, cases = load()
+    report = run(
+        config, cases, [FakeWorker(outputs={"tokenize-unicode": ["wrong"]})]
+    )
+    payload = json.loads(report.to_sarif())
+
+    assert payload["version"] == "2.1.0"
+    results = payload["runs"][0]["results"]
+    assert len(results) == 1
+    assert results[0]["ruleId"] == "E_DIVERGENCE"
+    assert results[0]["level"] == "error"
+    assert results[0]["properties"]["caseId"] == "tokenize-unicode"
+    assert results[0]["properties"]["workerId"] == "fake"
+
+
+def test_sarif_reports_version_mismatch() -> None:
+    config, cases = load()
+    payload = json.loads(run(config, cases, [FakeWorker(version=2)]).to_sarif())
+    results = payload["runs"][0]["results"]
+    assert len(results) == 1
+    assert results[0]["ruleId"] == "E_VERSION"

@@ -50,13 +50,14 @@ and every implementation is checked against the same external artifact.
 - Compare with explicit comparators: `ids` and `exact` today; `json-subset` and `tolerance` next.
   `unordered-set` is later.
 - Fail the build on the first divergence, naming the case and the field.
+- Emit a report as text, JSON, JUnit XML or SARIF; one format to stdout, several to `--output-dir`.
 - Gate on `contractVersion` before running a single case.
 - Prove it can fail with `parity mutant`: four declared mutations, and exit `1` when the suite misses one.
 - Prove itself with `parity selftest`: seven fixtures (pass, fail, mutant, timeout, bad JSON,
   out-of-order, version mismatch).
 - Expose the same core as a library: `run()` returns a `Report`; the CLI is an adapter.
 
-Not yet: JSON/JUnit/SARIF report output, `json-subset`, `tolerance`, and the `mask` tests.
+Not yet: `json-subset`, `tolerance`, and the `mask` tests.
 
 ## Quick start
 
@@ -87,6 +88,7 @@ parity run --config parity.yaml
 |---|---|---|
 | `parity doctor` | checks Python, platform, stdout encoding and PyYAML | working |
 | `parity run --config parity.yaml` | runs every case against every worker; exit `0/1/2/3` | working |
+| `parity run --report json` | renders text, JSON, JUnit or SARIF (`--output-dir` for several) | working |
 | `parity gate --config parity.yaml` | checks `contractVersion` without running a case | working |
 | `parity mutant --config parity.yaml` | mutates a worker and requires the suite to fail | working |
 | `parity selftest` | runs the seven self-proof fixtures | working |
@@ -127,7 +129,7 @@ internals, and never trusts its output as an expectation.
 |---|---|---|
 | Research | Market study, competitive landscape, use cases | **published** |
 | v0.0 | Brief, constitution, spec, plan, ADRs, robustness, waves | **done** |
-| v0.1 | Robust CLI core: `run`, `gate`, `mutant`, `selftest`, `init`, `explain`, library API, exit codes `0/1/2/3/4` | **in progress** — 2 of 4 comparators and reports pending |
+| v0.1 | Robust CLI core: `run`, `gate`, `mutant`, `selftest`, `init`, `explain`, reports, library API, exit codes `0/1/2/3/4` | **in progress** — 2 of 4 comparators pending |
 | v0.2 | GitHub Action, native annotations, HTTP/MCP, `unordered-set`, parallel | planned |
 | v0.3 | Plugin API, `record`, `sequence`/`hash`, registry, docs site | planned |
 | v1.0 | Stable config schema, semver, external users | later |

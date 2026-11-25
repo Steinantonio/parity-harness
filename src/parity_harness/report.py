@@ -1,12 +1,65 @@
-"""Report model and text/JSON renderers."""
+"""Report model and text, JSON, JUnit and SARIF renderers.
+
+Every renderer is deterministic: no wall-clock timestamp, no hostname, no
+random id. The same comparisons always produce byte-identical output.
+"""
 
 from __future__ import annotations
 
 import json
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from typing import Any
 
+from parity_harness import __version__
 from parity_harness.compare import Difference
+
+_SARIF_RULES: tuple[dict[str, Any], ...] = (
+    {
+        "id": "E_DIVERGENCE",
+        "name": "ContractDivergence",
+        "shortDescription": {
+            "text": "A worker disagrees with the contract expectation."
+        },
+        "defaultConfiguration": {"level": "error"},
+    },
+    {
+        "id": "E_CONFIG",
+        "name": "ConfigurationError",
+        "shortDescription": {"text": "The config or cases file is invalid."},
+        "defaultConfiguration": {"level": "error"},
+    },
+    {
+        "id": "E_PROTOCOL",
+        "name": "ProtocolViolation",
+        "shortDescription": {
+            "text": "A worker violated the NDJSON request/response protocol."
+        },
+        "defaultConfiguration": {"level": "error"},
+    },
+    {
+        "id": "E_WORKER",
+        "name": "WorkerError",
+        "shortDescription": {
+            "text": "A worker crashed, timed out or returned an error."
+        },
+        "defaultConfiguration": {"level": "error"},
+    },
+    {
+        "id": "E_VERSION",
+        "name": "VersionMismatch",
+        "shortDescription": {
+            "text": "A worker declares a different contractVersion."
+        },
+        "defaultConfiguration": {"level": "error"},
+    },
+    {
+        "id": "E_INTERNAL",
+        "name": "InternalError",
+        "shortDescription": {"text": "The harness itself failed."},
+        "defaultConfiguration": {"level": "error"},
+    },
+)
 
 
 @dataclass
@@ -34,6 +87,17 @@ class Comparison:
             payload["errorCode"] = self.error_code
         return payload
 
+    def describe(self) -> str:
+        if self.status == "diverged" and self.difference is not None:
+            difference = self.difference
+            return (
+                f"{difference.field}: expected={difference.expected!r} "
+                f"actual={difference.actual!r}"
+            )
+        if self.status == "error":
+            return self.error or "worker error"
+        return self.status
+
 
 @dataclass
 class Report:
@@ -42,6 +106,7 @@ class Report:
     comparisons: list[Comparison] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     error_code: str | None = None
+    contract_source: str | None = None
 
     @property
     def ok(self) -> bool:
@@ -84,10 +149,9 @@ class Report:
             if comparison.status == "matched":
                 lines.append(f" OK  {comparison.case_id} [{comparison.worker_id}]")
             elif comparison.status == "diverged":
-                difference = comparison.difference
                 lines.append(
                     f" FAIL {comparison.case_id} [{comparison.worker_id}] "
-                    f"{difference.field}: expected={difference.expected!r} actual={difference.actual!r}"
+                    f"{comparison.describe()}"
                 )
             else:
                 suffix = f" {comparison.error}" if comparison.error else ""
@@ -99,3 +163,132 @@ class Report:
             lines.append(f" ERROR {error}")
         lines.append("OK" if self.ok else "FAILED")
         return "\n".join(lines)
+
+    def to_junit(self) -> str:
+        failures = sum(
+            1 for comparison in self.comparisons if comparison.status == "diverged"
+        )
+        errors = sum(
+            1 for comparison in self.comparisons if comparison.status == "error"
+        ) + len(self.errors)
+        skipped = sum(
+            1
+            for comparison in self.comparisons
+            if comparison.status in {"skipped", "waived"}
+        )
+        suite = ET.Element(
+            "testsuite",
+            {
+                "name": f"parity.{self.contract}",
+                "tests": str(len(self.comparisons) + len(self.errors)),
+                "failures": str(failures),
+                "errors": str(errors),
+                "skipped": str(skipped),
+            },
+        )
+
+        for comparison in self.comparisons:
+            testcase = ET.SubElement(
+                suite,
+                "testcase",
+                {
+                    "name": comparison.case_id,
+                    "classname": f"parity.{self.contract}.{comparison.worker_id}",
+                },
+            )
+            if comparison.status == "diverged":
+                message = comparison.describe()
+                failure = ET.SubElement(testcase, "failure", {"message": message})
+                failure.text = message
+            elif comparison.status == "error":
+                message = comparison.error or "worker error"
+                error = ET.SubElement(testcase, "error", {"message": message})
+                error.text = message
+            elif comparison.status in {"skipped", "waived"}:
+                ET.SubElement(testcase, "skipped", {"message": comparison.status})
+
+        for message in self.errors:
+            testcase = ET.SubElement(
+                suite,
+                "testcase",
+                {
+                    "name": "version-gate" if self.error_code == "E_VERSION" else "harness",
+                    "classname": f"parity.{self.contract}",
+                },
+            )
+            error = ET.SubElement(testcase, "error", {"message": message})
+            error.text = message
+
+        body = ET.tostring(suite, encoding="unicode")
+        return '<?xml version="1.0" encoding="UTF-8"?>\n' + body
+
+    def to_sarif(self) -> str:
+        results: list[dict[str, Any]] = []
+
+        for comparison in self.comparisons:
+            if comparison.status == "diverged":
+                results.append(
+                    {
+                        "ruleId": "E_DIVERGENCE",
+                        "level": "error",
+                        "message": {
+                            "text": (
+                                f"{comparison.case_id} [{comparison.worker_id}] "
+                                f"{comparison.describe()}"
+                            )
+                        },
+                        "properties": {
+                            "caseId": comparison.case_id,
+                            "workerId": comparison.worker_id,
+                            "field": comparison.difference.field
+                            if comparison.difference
+                            else "value",
+                        },
+                    }
+                )
+            elif comparison.status == "error":
+                results.append(
+                    {
+                        "ruleId": comparison.error_code or "E_WORKER",
+                        "level": "error",
+                        "message": {
+                            "text": (
+                                f"{comparison.case_id} [{comparison.worker_id}] "
+                                f"{comparison.error or 'worker error'}"
+                            )
+                        },
+                        "properties": {
+                            "caseId": comparison.case_id,
+                            "workerId": comparison.worker_id,
+                        },
+                    }
+                )
+
+        if self.error_code:
+            results.append(
+                {
+                    "ruleId": self.error_code,
+                    "level": "error",
+                    "message": {
+                        "text": "; ".join(self.errors) or self.error_code,
+                    },
+                }
+            )
+
+        payload: dict[str, Any] = {
+            "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+            "version": "2.1.0",
+            "runs": [
+                {
+                    "tool": {
+                        "driver": {
+                            "name": "parity-harness",
+                            "version": __version__,
+                            "rules": list(_SARIF_RULES),
+                        }
+                    },
+                    "results": results,
+                }
+            ],
+        }
+        return json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False)

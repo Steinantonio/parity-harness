@@ -24,7 +24,11 @@ def run(
     *,
     fail_fast: bool = True,
 ) -> Report:
-    report = Report(contract=config.contract.name, contract_version=config.contract.version)
+    report = Report(
+        contract=config.contract.name,
+        contract_version=config.contract.version,
+        contract_source=config.contract.source,
+    )
 
     try:
         descriptions = {worker.id: worker.describe() for worker in workers}

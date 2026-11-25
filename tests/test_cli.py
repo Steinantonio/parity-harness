@@ -67,3 +67,60 @@ def test_cli_run_matches_library_report(
     out = capsys.readouterr().out
     assert code == report.exit_code
     assert out.strip() == report.render_text()
+
+
+def test_cli_json_report_to_stdout(capsys: pytest.CaptureFixture[str]) -> None:
+    import json
+
+    code = main(
+        ["run", "--config", "examples/tokenizer/parity.yaml", "--report", "json"]
+    )
+    payload = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert payload["ok"] is True
+    assert payload["exitCode"] == 0
+
+
+def test_cli_multiple_formats_require_output_dir(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code = main(
+        [
+            "run",
+            "--config",
+            "examples/tokenizer/parity.yaml",
+            "--report",
+            "json",
+            "--report",
+            "junit",
+        ]
+    )
+    err = capsys.readouterr().err
+    assert code == 2
+    assert "--output-dir" in err
+
+
+def test_cli_writes_all_report_files(
+    tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = main(
+        [
+            "run",
+            "--config",
+            "examples/tokenizer/parity.yaml",
+            "--report",
+            "json",
+            "--report",
+            "junit",
+            "--report",
+            "sarif",
+            "--output-dir",
+            str(tmp_path),
+        ]
+    )
+    out = capsys.readouterr().out
+    assert code == 0
+    assert (tmp_path / "report.json").is_file()
+    assert (tmp_path / "report.junit.xml").is_file()
+    assert (tmp_path / "report.sarif").is_file()
+    assert "wrote" in out
