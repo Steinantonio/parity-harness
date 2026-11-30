@@ -2,7 +2,7 @@
 
 - **Status:** living document
 - **Owner:** orchestrator
-- **Last updated:** 2026-11-25
+- **Last updated:** 2026-11-29
 
 A requirement without an acceptance criterion is a wish. A criterion without evidence is a claim. This table
 keeps both honest.
@@ -40,19 +40,19 @@ keeps both honest.
 |---|---|---|---|
 | AC-001-01 | `init` scaffolds a runnable project | `docs/evidence/AC-001-01.md` | done |
 | AC-001-02 | Same cases, every worker, same order | `docs/evidence/AC-001-02.md` | done |
-| AC-001-03 | Divergence names case and field | `docs/evidence/AC-001-03.md` | done |
+| AC-001-03 | Divergence names case and field | `docs/evidence/AC-001-03.md` | partial — fail-fast does not name the second worker |
 | AC-001-04 | Version gate runs before cases | `docs/evidence/AC-001-04.md` | done |
 | AC-001-05 | Comparators are explicit and validated | `docs/evidence/AC-001-05.md` | done |
-| AC-001-06 | Reports are consumable | `docs/evidence/AC-001-06.md`, `tests/test_report_schema.py` | done |
+| AC-001-06 | Reports are consumable | `docs/evidence/AC-001-06.md`, `tests/test_report_schema.py` | partial — JUnit is invalid when stderr contains ANSI |
 | AC-001-07 | Mutant proves the suite can fail | `docs/evidence/AC-001-07.md` | done |
-| AC-001-08 | Timeout and crash do not hang | `docs/evidence/AC-001-08.md` | done |
+| AC-001-08 | Timeout and crash do not hang | `docs/evidence/AC-001-08.md` | partial — Linux kill tree not verified; an orphan grandchild holding stdout made a 1s timeout take 12.3s |
 | AC-001-09 | Comparison core is deterministic | `docs/evidence/AC-001-09.md`, `tests/test_fingerprint.py` | done |
 | AC-001-10 | UTF-8 and locale are explicit | `tests/test_supervisor.py::test_describe_and_run_unicode`; `straße`/`I`/emoji/CRLF pending | partial |
 | AC-001-11 | Worker protocol is request/response | `docs/evidence/AC-001-11.md` | done |
 | AC-001-12 | Five-minute demo | `docs/evidence/AC-001-12.md` | partial — Windows passed; Linux Actions pending |
 | AC-001-13 | Selftest proves the harness | `docs/evidence/AC-001-13.md` | done |
 | AC-001-14 | Library and CLI agree | `docs/evidence/AC-001-14.md` | done |
-| AC-001-15 | Error taxonomy is explicit | `docs/evidence/AC-001-15.md` | done |
+| AC-001-15 | Error taxonomy is explicit | `docs/evidence/AC-001-15.md` | partial — error-code comparison (comparators §6) not yet supported |
 
 ## 3. Documentation evidence (v0.0)
 

@@ -151,3 +151,77 @@ def test_tolerance_requires_tolerance_value() -> None:
         assert "tolerance" in str(exc)
     else:  # pragma: no cover - the assertion is the point
         raise AssertionError("expected ValueError")
+
+
+def test_exact_rejects_bool_vs_number() -> None:
+    assert compare_exact(make_case(expected=True), 1) is not None
+    assert compare_exact(make_case(expected=0), False) is not None
+    assert compare_exact(make_case(expected={"ok": False}), {"ok": 0}) is not None
+    assert compare_exact(make_case(expected=[1]), [True]) is not None
+
+
+def test_exact_number_compares_by_value() -> None:
+    assert compare_exact(make_case(expected=1), 1.0) is None
+    assert compare_exact(make_case(expected={"n": 2.0}), {"n": 2}) is None
+
+
+def test_exact_nan_diverges() -> None:
+    nan = float("nan")
+    assert compare_exact(make_case(expected=nan), nan) is not None
+    assert compare_exact(make_case(expected=[nan]), [nan]) is not None
+
+
+def test_ids_rejects_bool_vs_number() -> None:
+    case = make_case(expected=[True], compare="ids", path="results[].flag")
+    assert compare_ids(case, {"results": [{"flag": 1}]}) is not None
+
+
+def test_json_subset_rejects_bool_vs_number() -> None:
+    case = make_case(expected={"ok": True}, compare="json-subset")
+    assert compare_json_subset(case, {"ok": 1, "extra": 1}) is not None
+    case = make_case(expected={"n": [1]}, compare="json-subset")
+    assert compare_json_subset(case, {"n": [True]}) is not None
+
+
+def test_tolerance_rejects_bool_vs_number() -> None:
+    case = make_case(expected={"ok": True}, compare="tolerance", tolerance=0.5)
+    assert compare_tolerance(case, {"ok": 1}) is not None
+    case = make_case(expected=1, compare="tolerance", tolerance=0.5)
+    assert compare_tolerance(case, True) is not None
+
+
+def test_tolerance_nan_diverges() -> None:
+    case = make_case(expected=1.0, compare="tolerance", tolerance=0.5)
+    assert compare_tolerance(case, float("nan")) is not None
+
+
+def test_ids_missing_path_diverges_even_with_null_expectations() -> None:
+    case = make_case(expected=[None, None], compare="ids", path="results[].docld")
+    difference = compare_ids(case, {"results": [{"docId": 1}, {"docId": 2}]})
+    assert difference is not None
+    assert "results[].docld" in difference.field
+    assert "not found" in difference.field
+    assert difference.actual is None
+
+
+def test_ids_missing_key_inside_projection_diverges() -> None:
+    case = make_case(expected=["a", None], compare="ids", path="results[].docId")
+    difference = compare_ids(case, {"results": [{"docId": "a"}, {"other": 1}]})
+    assert difference is not None
+    assert "not found" in difference.field
+
+
+def test_ids_present_null_value_still_matches() -> None:
+    case = make_case(expected=[None], compare="ids", path="results[].docId")
+    assert compare_ids(case, {"results": [{"docId": None}]}) is None
+
+
+def test_tolerance_missing_path_diverges() -> None:
+    case = make_case(
+        expected=None, compare="tolerance", tolerance=0.1, path="metrics.score"
+    )
+    difference = compare_tolerance(case, {"metrics": {"scor": 0.5}})
+    assert difference is not None
+    assert "metrics.score" in difference.field
+    assert "not found" in difference.field
+    assert difference.actual is None

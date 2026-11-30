@@ -8,7 +8,10 @@ comparator, its blind spot and the mutant that proves it can fail.
 **Use for:** rankings, search results, any ordered list of stable handles.
 
 **Semantics:** extract a list of identifiers from the output with `path`, compare the lists element by
-element, in order. The identifier is a string; the harness does not parse it.
+element, in order. The identifier is a string; the harness does not parse it. A `path` segment missing from
+the output is a divergence: the field is `<path> (path not found)` and the actual value is `null`, even when
+the expectation is `null`. A present `null` still matches `null`. `path` is accepted only with `ids` and
+`tolerance`.
 
 ```json
 {
@@ -29,7 +32,9 @@ position.
 **Use for:** token lists, scalar values, small structured objects where every field matters.
 
 **Semantics:** deep equality after NFC normalization. Arrays are ordered. Object key order is irrelevant.
-Numbers compare by value, not by textual formatting.
+Numbers compare by value, not by textual formatting (`1` equals `1.0`). Types are strict: a boolean never
+equals a number, so `true` does not match `1`. `NaN` never matches, not even `NaN`. `mask` is accepted with
+`exact`, `json-subset` and `tolerance`.
 
 ```json
 {
@@ -68,7 +73,8 @@ citation field passes. The comparator is for "these fields must match", not "the
 
 **Semantics:** numeric values compare within `tolerance` (absolute difference). Non-numeric values compare
 exactly. Nested structures are traversed; every numeric leaf is checked. `path` selects a sub-value when the
-claim is about one field.
+claim is about one field; a missing `path` segment is a divergence (see `ids`). A boolean is not a number,
+and `NaN` never matches. `tolerance` is accepted only with `compare: tolerance`.
 
 ```json
 {
@@ -110,6 +116,10 @@ matter, use `multiset` (v0.3) or `ids` with a stable order.
 
 **Semantics:** compare `error.code` only. The message is for humans and may change. A worker that returns
 the right code with a different message matches; a worker that returns the wrong code diverges.
+
+> **Status: planned, not yet supported.** The example below is rejected in Phase 1: `path` is accepted only
+> with `ids` and `tolerance`, so `compare: exact` with `path` is a config error (exit `2`). Error-code
+> comparison is planned for a later phase (owner-approved). Until then, this section is not a V1 guarantee.
 
 ```json
 {
@@ -153,7 +163,7 @@ are genuinely not part of the contract. Nested masking is not in V1.
 | Structured answer | `json-subset` | Prose and trace ids are not the claim |
 | Numeric vector | `tolerance` | Last-bit differences are legitimate |
 | Capability list | `unordered-set` | Order is not the claim |
-| Error | `exact` on `error.code` | Messages are not contract |
+| Error | `exact` on `error.code` (planned, §6) | Messages are not contract |
 
 ## 9. Rules
 
@@ -162,3 +172,14 @@ are genuinely not part of the contract. Nested masking is not in V1.
 3. A comparator without a mutant fixture is not done.
 4. A comparator's blind spot is documented here before it is implemented.
 5. NFC normalization is always on in V1; `--no-normalize` is deferred.
+6. Comparator options a comparator would ignore are a config error (exit `2`), never silently dropped:
+   `path` only with `ids` and `tolerance`; `mask` only with `exact`, `json-subset` and `tolerance`;
+   `tolerance` only with `tolerance`; `expected` is rejected with `compare: none`. An empty `path` is
+   rejected. Non-string `compare`, `status` or `source` values are config errors, not crashes.
+7. Types are strict: a boolean never equals a number in any comparator; `NaN` never matches.
+8. A missing `path` segment in the output is a divergence (`<path> (path not found)`, actual `null`).
+9. A case with status `skipped` or `known-divergence` requires a non-empty `reason`; `reason` is rejected on
+   `active` cases. A run that executes zero cases is a config error (exit `2`).
+
+Tests: `tests/test_compare.py`, `tests/test_cases.py`, `tests/test_api.py::test_all_skipped_run_is_a_config_error`.
+Evidence for Phase 1: `docs/evidence/AC-001-05.md`.

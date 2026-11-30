@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
-from parity_harness.cases import Case
+from parity_harness.cases import Case, CaseFile
 from parity_harness.errors import ParityError
 from parity_harness.supervisor import WorkerDescription
 
@@ -34,3 +35,11 @@ class FakeWorker:
 
     def close(self) -> None:
         pass
+
+
+def case_file(cases: Sequence[Case], contract_version: int = 1) -> CaseFile:
+    return CaseFile(
+        schema_version=1,
+        contract_version=contract_version,
+        cases=tuple(cases),
+    )

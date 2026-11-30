@@ -40,6 +40,10 @@ def _without_mask(value: Any, mask: Iterable[str]) -> Any:
     return {key: item for key, item in value.items() if key not in masked}
 
 
+class _PathNotFound(Exception):
+    """Raised when a declared `path` does not exist in the output."""
+
+
 def _extract_path(value: Any, path: str | None) -> Any:
     if path is None:
         return value
@@ -48,22 +52,60 @@ def _extract_path(value: Any, path: str | None) -> Any:
         if segment.endswith("[]"):
             key = segment[:-2]
             if not isinstance(current, dict) or key not in current:
-                return None
+                raise _PathNotFound(path)
             items = current[key]
             if not isinstance(items, list):
-                return None
+                raise _PathNotFound(path)
             current = items
         elif isinstance(current, list):
-            current = [item.get(segment) if isinstance(item, dict) else None for item in current]
+            projected = []
+            for item in current:
+                if not isinstance(item, dict) or segment not in item:
+                    raise _PathNotFound(path)
+                projected.append(item[segment])
+            current = projected
         elif isinstance(current, dict):
-            current = current.get(segment)
+            if segment not in current:
+                raise _PathNotFound(path)
+            current = current[segment]
         else:
-            return None
+            raise _PathNotFound(path)
     return current
+
+
+def _not_found(case: Case, expected: Any) -> Difference:
+    return Difference(case.id, f"{case.path} (path not found)", expected, None)
 
 
 def _is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _strict_equal(expected: Any, actual: Any) -> bool:
+    """Type-strict equality: bool is never a number, NaN never equals anything."""
+    if isinstance(expected, bool) or isinstance(actual, bool):
+        return (
+            isinstance(expected, bool)
+            and isinstance(actual, bool)
+            and expected == actual
+        )
+    if _is_number(expected) or _is_number(actual):
+        return _is_number(expected) and _is_number(actual) and expected == actual
+    if isinstance(expected, dict):
+        return (
+            isinstance(actual, dict)
+            and expected.keys() == actual.keys()
+            and all(_strict_equal(expected[key], actual[key]) for key in expected)
+        )
+    if isinstance(expected, list):
+        return (
+            isinstance(actual, list)
+            and len(expected) == len(actual)
+            and all(_strict_equal(e, a) for e, a in zip(expected, actual))
+        )
+    if isinstance(expected, str):
+        return isinstance(actual, str) and expected == actual
+    return expected is None and actual is None
 
 
 def _join(prefix: str, key: str) -> str:
@@ -101,7 +143,7 @@ def _subset_difference(
                 return difference
         return None
 
-    if expected != actual:
+    if not _strict_equal(expected, actual):
         return (path or "value", expected, actual)
     return None
 
@@ -140,7 +182,7 @@ def _tolerance_difference(
             return None
         return (path or "value", expected, actual)
 
-    if expected != actual:
+    if not _strict_equal(expected, actual):
         return (path or "value", expected, actual)
     return None
 
@@ -148,15 +190,18 @@ def _tolerance_difference(
 def compare_exact(case: Case, actual: Any) -> Difference | None:
     expected = _normalize(_without_mask(case.expected, case.mask))
     got = _normalize(_without_mask(actual, case.mask))
-    if expected == got:
+    if _strict_equal(expected, got):
         return None
     return Difference(case.id, "value", expected, got)
 
 
 def compare_ids(case: Case, actual: Any) -> Difference | None:
     expected = _normalize(case.expected)
-    got = _normalize(_extract_path(actual, case.path))
-    if expected == got:
+    try:
+        got = _normalize(_extract_path(actual, case.path))
+    except _PathNotFound:
+        return _not_found(case, expected)
+    if _strict_equal(expected, got):
         return None
     return Difference(case.id, case.path or "value", expected, got)
 
@@ -177,7 +222,10 @@ def compare_tolerance(case: Case, actual: Any) -> Difference | None:
     expected = _normalize(_without_mask(case.expected, case.mask))
     got = _normalize(_without_mask(actual, case.mask))
     if case.path:
-        got = _extract_path(got, case.path)
+        try:
+            got = _extract_path(got, case.path)
+        except _PathNotFound:
+            return _not_found(case, expected)
     difference = _tolerance_difference(expected, got, case.tolerance, "")
     if difference is None:
         return None

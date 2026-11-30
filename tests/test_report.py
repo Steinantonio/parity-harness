@@ -4,7 +4,7 @@ import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from fakes import FakeWorker
+from fakes import FakeWorker, case_file
 
 from parity_harness.api import run
 from parity_harness.cases import Case, load_cases
@@ -22,8 +22,8 @@ def load() -> tuple[object, tuple[Case, ...]]:
 
 def test_json_is_deterministic_and_has_no_timestamp() -> None:
     config, cases = load()
-    first = run(config, cases, [FakeWorker()]).to_json()
-    second = run(config, cases, [FakeWorker()]).to_json()
+    first = run(config, case_file(cases), [FakeWorker()]).to_json()
+    second = run(config, case_file(cases), [FakeWorker()]).to_json()
 
     assert first == second
     assert "timestamp" not in first.lower()
@@ -37,7 +37,7 @@ def test_json_is_deterministic_and_has_no_timestamp() -> None:
 def test_junit_names_the_failure() -> None:
     config, cases = load()
     report = run(
-        config, cases, [FakeWorker(outputs={"tokenize-unicode": ["wrong"]})]
+        config, case_file(cases), [FakeWorker(outputs={"tokenize-unicode": ["wrong"]})]
     )
     root = ET.fromstring(report.to_junit().encode("utf-8"))
 
@@ -55,9 +55,23 @@ def test_junit_names_the_failure() -> None:
     assert properties["workerContractVersion.fake"] == "1"
 
 
+def test_junit_skipped_message_carries_the_reason() -> None:
+    config, _ = load()
+    skipped = Case(
+        id="s", op="tokenize", input="x", expected=["x"], compare="exact",
+        status="skipped", reason="not ready",
+    )
+    active = Case(id="a", op="tokenize", input="y", expected=["y"], compare="exact")
+    report = run(config, case_file([skipped, active]), [FakeWorker()])
+    root = ET.fromstring(report.to_junit())
+    node = root.find("./testcase[@name='s']/skipped")
+    assert node is not None
+    assert node.get("message") == "skipped: not ready"
+
+
 def test_junit_reports_version_gate_as_error() -> None:
     config, cases = load()
-    root = ET.fromstring(run(config, cases, [FakeWorker(version=2)]).to_junit().encode("utf-8"))
+    root = ET.fromstring(run(config, case_file(cases), [FakeWorker(version=2)]).to_junit().encode("utf-8"))
     assert root.get("errors") == "1"
     assert root.find("./testcase[@name='version-gate']/error") is not None
 
@@ -65,7 +79,7 @@ def test_junit_reports_version_gate_as_error() -> None:
 def test_sarif_names_the_divergence() -> None:
     config, cases = load()
     report = run(
-        config, cases, [FakeWorker(outputs={"tokenize-unicode": ["wrong"]})]
+        config, case_file(cases), [FakeWorker(outputs={"tokenize-unicode": ["wrong"]})]
     )
     payload = json.loads(report.to_sarif())
 
@@ -83,7 +97,7 @@ def test_sarif_names_the_divergence() -> None:
 
 def test_sarif_reports_version_mismatch() -> None:
     config, cases = load()
-    payload = json.loads(run(config, cases, [FakeWorker(version=2)]).to_sarif())
+    payload = json.loads(run(config, case_file(cases), [FakeWorker(version=2)]).to_sarif())
     results = payload["runs"][0]["results"]
     assert len(results) == 1
     assert results[0]["ruleId"] == "E_VERSION"

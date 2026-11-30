@@ -70,6 +70,7 @@ class Comparison:
     difference: Difference | None = None
     error: str | None = None
     error_code: str | None = None
+    reason: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -77,6 +78,8 @@ class Comparison:
             "workerId": self.worker_id,
             "status": self.status,
         }
+        if self.reason is not None:
+            payload["reason"] = self.reason
         if self.difference is not None:
             payload["field"] = self.difference.field
             payload["expected"] = self.difference.expected
@@ -110,6 +113,7 @@ class Report:
     contract_hash: str | None = None
     cases_hash: str | None = None
     worker_contract_versions: dict[str, int] = field(default_factory=dict)
+    cases_contract_version: int | None = None
 
     @property
     def ok(self) -> bool:
@@ -133,7 +137,7 @@ class Report:
         return 0
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "contract": self.contract,
             "contractVersion": self.contract_version,
             "contractHash": self.contract_hash,
@@ -145,6 +149,9 @@ class Report:
             "comparisons": [comparison.to_dict() for comparison in self.comparisons],
             "errors": list(self.errors),
         }
+        if self.cases_contract_version is not None:
+            payload["casesContractVersion"] = self.cases_contract_version
+        return payload
 
     def to_json(self) -> str:
         return json.dumps(self.to_dict(), indent=2, sort_keys=True, ensure_ascii=False)
@@ -155,6 +162,8 @@ class Report:
             lines.append(f"contractHash: {self.contract_hash}")
         if self.cases_hash is not None:
             lines.append(f"casesHash: {self.cases_hash}")
+        if self.cases_contract_version is not None:
+            lines.append(f"casesContractVersion: v{self.cases_contract_version}")
         if self.worker_contract_versions:
             versions = ", ".join(
                 f"{worker_id}=v{version}"
@@ -170,7 +179,8 @@ class Report:
                     f"{comparison.describe()}"
                 )
             else:
-                suffix = f" {comparison.error}" if comparison.error else ""
+                detail = comparison.error or comparison.reason
+                suffix = f" {detail}" if detail else ""
                 lines.append(
                     f" {comparison.status.upper()} {comparison.case_id} "
                     f"[{comparison.worker_id}]{suffix}"
@@ -207,6 +217,8 @@ class Report:
             properties["contractHash"] = self.contract_hash
         if self.cases_hash is not None:
             properties["casesHash"] = self.cases_hash
+        if self.cases_contract_version is not None:
+            properties["casesContractVersion"] = str(self.cases_contract_version)
         properties.update(
             {
                 f"workerContractVersion.{worker_id}": str(version)
@@ -236,7 +248,10 @@ class Report:
                 error = ET.SubElement(testcase, "error", {"message": message})
                 error.text = message
             elif comparison.status in {"skipped", "waived"}:
-                ET.SubElement(testcase, "skipped", {"message": comparison.status})
+                message = comparison.status
+                if comparison.reason:
+                    message = f"{comparison.status}: {comparison.reason}"
+                ET.SubElement(testcase, "skipped", {"message": message})
 
         for message in self.errors:
             testcase = ET.SubElement(
@@ -321,6 +336,8 @@ class Report:
             run_properties["contractHash"] = self.contract_hash
         if self.cases_hash is not None:
             run_properties["casesHash"] = self.cases_hash
+        if self.cases_contract_version is not None:
+            run_properties["casesContractVersion"] = self.cases_contract_version
         if self.worker_contract_versions:
             run_properties["workerContractVersions"] = dict(
                 self.worker_contract_versions

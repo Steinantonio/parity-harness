@@ -3,12 +3,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from fakes import FakeWorker
+import pytest
+from fakes import FakeWorker, case_file
 
 from parity_harness.api import run
-from parity_harness.cases import Case, load_cases
+from parity_harness.cases import Case, CaseFile, load_cases
 from parity_harness.config import load_config
 from parity_harness.errors import ErrorCode, ParityError
+from parity_harness.fingerprint import cases_fingerprint
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples" / "tokenizer" / "parity.yaml"
@@ -22,7 +24,7 @@ def load() -> tuple[Any, tuple[Case, ...]]:
 
 def test_green_run() -> None:
     config, cases = load()
-    report = run(config, cases, [FakeWorker()])
+    report = run(config, case_file(cases), [FakeWorker()])
     assert report.ok
     assert report.exit_code == 0
     assert len(report.comparisons) == 10
@@ -30,7 +32,7 @@ def test_green_run() -> None:
 
 def test_report_contains_fingerprints_and_worker_contract_versions() -> None:
     config, cases = load()
-    report = run(config, cases, [FakeWorker("py")])
+    report = run(config, case_file(cases), [FakeWorker("py")])
 
     assert report.contract_hash == config.contract_hash
     assert report.cases_hash is not None
@@ -46,7 +48,7 @@ def test_report_contains_fingerprints_and_worker_contract_versions() -> None:
 def test_every_worker_runs_every_case_in_order() -> None:
     config, cases = load()
     first, second = FakeWorker("a"), FakeWorker("b")
-    report = run(config, cases, [first, second], fail_fast=False)
+    report = run(config, case_file(cases), [first, second], fail_fast=False)
     expected_order = [case.id for case in cases]
     assert first.calls == expected_order
     assert second.calls == expected_order
@@ -59,7 +61,7 @@ def test_every_worker_runs_every_case_in_order() -> None:
 def test_text_report_names_case_field_and_values() -> None:
     config, cases = load()
     report = run(
-        config, cases, [FakeWorker(outputs={"tokenize-unicode": ["wrong"]})]
+        config, case_file(cases), [FakeWorker(outputs={"tokenize-unicode": ["wrong"]})]
     )
     text = report.render_text()
     assert "FAIL tokenize-unicode [fake]" in text
@@ -69,7 +71,7 @@ def test_text_report_names_case_field_and_values() -> None:
 
 def test_divergence_is_exit_one() -> None:
     config, cases = load()
-    report = run(config, cases, [FakeWorker(outputs={"tokenize-unicode": ["wrong"]})])
+    report = run(config, case_file(cases), [FakeWorker(outputs={"tokenize-unicode": ["wrong"]})])
     assert not report.ok
     assert report.exit_code == 1
     assert any(comparison.status == "diverged" for comparison in report.comparisons)
@@ -77,7 +79,7 @@ def test_divergence_is_exit_one() -> None:
 
 def test_version_mismatch_is_exit_three() -> None:
     config, cases = load()
-    report = run(config, cases, [FakeWorker(version=2)])
+    report = run(config, case_file(cases), [FakeWorker(version=2)])
     assert report.exit_code == 3
     assert report.error_code == "E_VERSION"
 
@@ -86,7 +88,7 @@ def test_worker_error_is_exit_two() -> None:
     config, cases = load()
     report = run(
         config,
-        cases,
+        case_file(cases),
         [FakeWorker(error=ParityError(ErrorCode.WORKER, "boom"))],
     )
     assert report.exit_code == 2
@@ -103,8 +105,77 @@ def test_known_divergence_is_waived() -> None:
             expected=["x"],
             compare="exact",
             status="known-divergence",
-        )
+            reason="tracked upstream",
+        ),
+        Case(id="active", op="tokenize", input="y", expected=["y"], compare="exact"),
     ]
-    report = run(config, waived, [FakeWorker()])
+    report = run(config, case_file(waived), [FakeWorker()])
     assert report.ok
     assert report.comparisons[0].status == "waived"
+    assert report.comparisons[0].reason == "tracked upstream"
+
+
+def _skipped(case_id: str = "skipped") -> Case:
+    return Case(
+        id=case_id,
+        op="tokenize",
+        input="x",
+        expected=["x"],
+        compare="exact",
+        status="skipped",
+        reason="not ready",
+    )
+
+
+def test_cases_version_mismatch_is_gated_before_any_case_runs() -> None:
+    config, cases = load()
+    worker = FakeWorker()
+    versioned = CaseFile(schema_version=1, contract_version=2, cases=cases)
+    report = run(config, versioned, [worker])
+    assert report.error_code == ErrorCode.VERSION.value
+    assert report.exit_code == 3
+    assert report.cases_contract_version == 2
+    assert "cases=2" in report.errors[0]
+    assert worker.calls == []
+    assert report.to_dict()["casesContractVersion"] == 2
+
+
+def test_matching_cases_version_is_reported() -> None:
+    config, cases = load()
+    versioned = CaseFile(schema_version=1, contract_version=1, cases=cases)
+    report = run(config, versioned, [FakeWorker()])
+    assert report.ok
+    assert "casesContractVersion: v1" in report.render_text()
+
+
+def test_all_skipped_run_is_a_config_error() -> None:
+    config, _ = load()
+    report = run(config, case_file([_skipped()]), [FakeWorker()])
+    assert not report.ok
+    assert report.error_code == ErrorCode.CONFIG.value
+    assert report.exit_code == 2
+    assert "no case was executed" in report.errors[0]
+
+
+def test_skip_reason_is_reported_next_to_an_active_match() -> None:
+    config, _ = load()
+    active = Case(id="active", op="tokenize", input="y", expected=["y"], compare="exact")
+    report = run(config, case_file([_skipped(), active]), [FakeWorker()])
+    assert report.exit_code == 0
+    assert report.to_dict()["comparisons"][0]["reason"] == "not ready"
+    assert "SKIPPED skipped [*] not ready" in report.render_text()
+
+
+def test_run_rejects_a_bare_sequence_of_cases() -> None:
+    config, cases = load()
+    with pytest.raises(TypeError):
+        run(config, cases, [FakeWorker()])  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        run(config, list(cases), [FakeWorker()])  # type: ignore[arg-type]
+
+
+def test_cases_hash_uses_the_case_file_contract_version() -> None:
+    config, cases = load()
+    report = run(config, case_file(cases, contract_version=2), [FakeWorker()])
+    assert report.error_code == ErrorCode.VERSION.value
+    assert report.cases_hash == cases_fingerprint(2, cases)

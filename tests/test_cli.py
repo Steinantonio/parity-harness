@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import json
+import shutil
+from pathlib import Path
+
 import pytest
 
 from parity_harness.cli import main
@@ -52,7 +56,7 @@ def test_cli_run_matches_library_report(
     from parity_harness.supervisor import ProcessWorker
 
     config = load_config("examples/tokenizer/parity.yaml")
-    cases = load_cases("examples/tokenizer/cases.json", "exact").cases
+    cases = load_cases("examples/tokenizer/cases.json", "exact")
     workers = [
         ProcessWorker(worker, base_dir=config.path.parent)
         for worker in config.workers
@@ -124,3 +128,116 @@ def test_cli_writes_all_report_files(
     assert (tmp_path / "report.junit.xml").is_file()
     assert (tmp_path / "report.sarif").is_file()
     assert "wrote" in out
+
+
+def _example_copy(tmp_path: Path, mutate) -> str:
+    target = tmp_path / "tokenizer"
+    shutil.copytree("examples/tokenizer", target)
+    cases_path = target / "cases.json"
+    data = json.loads(cases_path.read_text(encoding="utf-8"))
+    mutate(data)
+    cases_path.write_text(json.dumps(data), encoding="utf-8", newline="\n")
+    return str(target / "parity.yaml")
+
+
+def _skip_all(data: dict) -> None:
+    for case in data["cases"]:
+        case["status"] = "skipped"
+        case["reason"] = "not ready"
+
+
+def _skip_one(data: dict) -> None:
+    data["cases"][0]["status"] = "skipped"
+    data["cases"][0]["reason"] = "not ready"
+
+
+def test_run_gates_cases_contract_version(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = _example_copy(tmp_path, lambda data: data.update(contractVersion=2))
+    code = main(["run", "--config", config, "--report", "json"])
+    payload = json.loads(capsys.readouterr().out)
+    assert code == 3
+    assert payload["casesContractVersion"] == 2
+    assert "cases=2" in payload["errors"][0]
+    assert payload["comparisons"] == []
+
+
+def test_gate_exits_three_on_cases_version_mismatch(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = _example_copy(tmp_path, lambda data: data.update(contractVersion=2))
+    code = main(["gate", "--config", config])
+    assert code == 3
+    assert "cases=2" in capsys.readouterr().err
+
+
+def test_run_all_skipped_is_config_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = _example_copy(tmp_path, _skip_all)
+    code = main(["run", "--config", config])
+    out = capsys.readouterr().out
+    assert code == 2
+    assert "no case was executed" in out
+    assert "FAILED" in out
+
+
+def test_run_prints_skip_reason(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = _example_copy(tmp_path, _skip_one)
+    code = main(["run", "--config", config, "--report", "json"])
+    payload = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert payload["comparisons"][0]["reason"] == "not ready"
+    code = main(["run", "--config", config])
+    assert "not ready" in capsys.readouterr().out
+
+
+def test_mutant_on_red_baseline_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def break_case(data: dict) -> None:
+        data["cases"][0]["expected"] = ["definitely", "wrong"]
+
+    config = _example_copy(tmp_path, break_case)
+    code = main(["mutant", "--config", config, "--mutation", "duplicate-last"])
+    out = capsys.readouterr().out
+    assert code == 2
+    assert "baseline is not green" in out
+    assert "mutant: FAILED" in out
+
+
+def _set_case_field(key: str, value: object):
+    def mutate(data: dict) -> None:
+        data["cases"][0][key] = value
+
+    return mutate
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("compare", ["exact"]), ("status", {}), ("source", []), ("path", "")],
+)
+def test_malformed_case_values_exit_two(
+    tmp_path, capsys: pytest.CaptureFixture[str], key: str, value: object
+) -> None:
+    config = _example_copy(tmp_path, _set_case_field(key, value))
+    assert main(["run", "--config", config]) == 2
+    assert "Traceback" not in capsys.readouterr().err
+
+
+def test_compare_none_with_expected_exits_two(tmp_path) -> None:
+    config = _example_copy(tmp_path, _set_case_field("compare", "none"))
+    assert main(["run", "--config", config]) == 2
+
+
+def _bump_cases_version(data: dict) -> None:
+    data["contractVersion"] = 2
+
+
+def test_cases_version_mismatch_exits_three_for_run_and_mutant(tmp_path) -> None:
+    config = _example_copy(tmp_path, _bump_cases_version)
+    assert main(["run", "--config", config]) == 3
+    assert main(["mutant", "--config", config]) == 3

@@ -165,7 +165,7 @@ def _run(
 
     workers = _make_workers(config)
     try:
-        report = run_parity(config, case_file.cases, workers, fail_fast=not run_all)
+        report = run_parity(config, case_file, workers, fail_fast=not run_all)
     except ParityError as exc:
         print(str(exc), file=sys.stderr)
         return exc.exit_code
@@ -185,7 +185,7 @@ def _run(
 
 def _gate(config_path: str) -> int:
     try:
-        config, _ = _load(config_path)
+        config, case_file = _load(config_path)
     except ParityError as exc:
         print(str(exc), file=sys.stderr)
         return exc.exit_code
@@ -193,7 +193,7 @@ def _gate(config_path: str) -> int:
     workers = _make_workers(config)
     try:
         descriptions = {worker.id: worker.describe() for worker in workers}
-        check_contract_versions(config, descriptions)
+        check_contract_versions(config, descriptions, case_file.contract_version)
         print(f"gate: OK ({len(workers)} workers)")
         return 0
     except ParityError as exc:
@@ -219,7 +219,7 @@ def _mutant(
     try:
         results = check_mutant(
             config,
-            case_file.cases,
+            case_file,
             workers,
             mutation=mutation,
             worker_id=worker_id,
@@ -239,7 +239,7 @@ def _mutant(
     for result in results:
         if result.error is not None:
             print(f" FAIL {result.worker_id}: {result.error}")
-            exit_code = max(exit_code, 2)
+            exit_code = max(exit_code, result.exit_code)
         elif not result.changed:
             print(
                 f" FAIL {result.worker_id}: mutation had no effect; "

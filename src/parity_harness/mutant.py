@@ -17,13 +17,14 @@ from __future__ import annotations
 
 import unicodedata
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from parity_harness.api import run as run_suite
-from parity_harness.cases import Case
+from parity_harness.cases import Case, CaseFile
 from parity_harness.config import Config
 from parity_harness.errors import ErrorCode, ParityError
+from parity_harness.report import Report
 from parity_harness.supervisor import Worker, WorkerDescription
 
 
@@ -119,17 +120,35 @@ class MutantResult:
     detected: bool
     divergences: int
     error: str | None = None
+    error_code: ErrorCode | None = None
 
     @property
     def exit_code(self) -> int:
+        if self.error_code is ErrorCode.VERSION:
+            return 3
         if self.error is not None or not self.changed:
             return 2
         return 0 if self.detected else 1
 
 
+def _first_problem(report: Report) -> str:
+    if report.errors:
+        return report.errors[0]
+    for comparison in report.comparisons:
+        if comparison.status not in {"matched", "skipped", "waived"}:
+            return f"{comparison.case_id}: {comparison.describe()}"
+    return report.error_code or "unknown"
+
+
+def _version_code(report: Report) -> ErrorCode | None:
+    if report.error_code == ErrorCode.VERSION.value:
+        return ErrorCode.VERSION
+    return None
+
+
 def check_mutant(
     config: Config,
-    cases: Sequence[Case],
+    case_file: CaseFile,
     workers: Sequence[Worker],
     *,
     mutation: str = DEFAULT_MUTATION,
@@ -144,15 +163,22 @@ def check_mutant(
             hint=f"expected one of {sorted(MUTATIONS)}",
         )
 
-    selected_cases = list(cases)
+    if not isinstance(case_file, CaseFile):
+        raise TypeError(
+            "check_mutant() requires a CaseFile (use load_cases); "
+            f"got {type(case_file).__name__}"
+        )
+
+    selected_cases = case_file
     if case_id is not None:
-        selected_cases = [case for case in cases if case.id == case_id]
-        if not selected_cases:
+        filtered = [case for case in case_file.cases if case.id == case_id]
+        if not filtered:
             raise ParityError(
                 ErrorCode.CONFIG,
                 f"unknown case: {case_id}",
                 hint="check the id in the cases file",
             )
+        selected_cases = replace(case_file, cases=tuple(filtered))
 
     selected_workers = list(workers)
     if worker_id is not None:
@@ -168,6 +194,23 @@ def check_mutant(
     results: list[MutantResult] = []
 
     for worker in selected_workers:
+        baseline = run_suite(config, selected_cases, [worker], fail_fast=False)
+        if not baseline.ok:
+            results.append(
+                MutantResult(
+                    worker_id=worker.id,
+                    changed=False,
+                    detected=False,
+                    divergences=0,
+                    error=(
+                        f"baseline is not green ({_first_problem(baseline)}); "
+                        "a mutation on a red suite proves nothing"
+                    ),
+                    error_code=_version_code(baseline),
+                )
+            )
+            continue
+
         mutant = MutantWorker(inner=worker, mutation=mutation_fn)
         report = run_suite(config, selected_cases, [mutant], fail_fast=False)
 
@@ -179,6 +222,7 @@ def check_mutant(
                     detected=False,
                     divergences=0,
                     error="; ".join(report.errors) or report.error_code,
+                    error_code=_version_code(report),
                 )
             )
             continue

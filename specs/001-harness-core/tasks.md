@@ -38,7 +38,7 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 | T-020 | Create package skeleton and `parity` entry point | [x] | `pyproject.toml`, `src/parity_harness/` |
 | T-021 | Config loader with strict unknown-key rejection | [x] | `config.py`, `tests/test_config.py` |
 | T-022 | Case loader with schema validation | [x] | `cases.py`, `tests/test_cases.py` |
-| T-023 | Worker supervisor: spawn, NDJSON, order, timeout, kill tree | [x] | `supervisor.py`, `tests/test_supervisor.py` |
+| T-023 | Worker supervisor: spawn, NDJSON, order, timeout, kill tree | [~] | `supervisor.py`, `tests/test_supervisor.py`; open: Linux kill tree not verified, orphan grandchild holding stdout made a 1s timeout take 12.3s (AC-001-08) |
 | T-024 | `describe`/`run` protocol client | [x] | `supervisor.py`, `tests/test_supervisor.py` |
 | T-025 | Python demo worker (tokenize/search) | [x] | `examples/tokenizer/workers/python/worker.py` |
 | T-026 | Node demo worker (tokenize/search) | [x] | `examples/tokenizer/workers/node/worker.mjs` |
@@ -85,6 +85,24 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 | T-068 | No-flaky: 100 repeated runs, no retry | [ ] | NFR |
 | T-069 | Public library API docs and example | [ ] | AC-001-14 |
 | T-070 | PyPI package and five-minute quick start | [ ] | AC-001-12 |
+
+## Phase P1 hardening — strict contract (2026-11-29)
+
+Full suite: `python -m pytest -q -o addopts=` → `154 passed in 8.81s`. Evidence: `docs/evidence/AC-001-04.md`,
+`AC-001-05.md`, `AC-001-07.md` (sections dated 2026-11-29).
+
+| ID | Task | Status | AC |
+|---|---|---|---|
+| T-080 | Strict types: boolean never equals a number; `NaN` never matches | [x] | AC-001-05; `tests/test_compare.py::test_exact_rejects_bool_vs_number`, `test_exact_number_compares_by_value`, `test_exact_nan_diverges`, `test_ids_rejects_bool_vs_number`, `test_json_subset_rejects_bool_vs_number`, `test_tolerance_rejects_bool_vs_number`, `test_tolerance_nan_diverges` |
+| T-081 | Missing `path` segment is a divergence; present `null` still matches | [x] | AC-001-05; `tests/test_compare.py::test_ids_missing_path_diverges_even_with_null_expectations`, `test_ids_missing_key_inside_projection_diverges`, `test_ids_present_null_value_still_matches`, `test_tolerance_missing_path_diverges` |
+| T-082 | Case validation: strict keys, `reason` for non-active cases, ignored options rejected (exit `2`) | [x] | AC-001-05; `tests/test_cases.py::test_unknown_case_key_rejected`, `test_unknown_top_level_key_rejected`, `test_non_active_requires_reason`, `test_non_active_rejects_empty_reason`, `test_reason_on_active_rejected`, `test_string_fields_must_be_strings`, `test_path_ignored_option_rejected`, `test_mask_ignored_option_rejected`, `test_tolerance_ignored_option_rejected`, `test_bad_tolerance_rejected`, `test_versions_must_be_int_not_bool`; `tests/test_fingerprint.py::test_cases_fingerprint_changes_when_reason_changes` |
+| T-083 | `cases.json` `contractVersion` gated before any case (exit `3`, `E_VERSION`) | [x] | AC-001-04; `tests/test_api.py::test_cases_version_mismatch_is_gated_before_any_case_runs`, `tests/test_cli.py::test_run_gates_cases_contract_version`, `test_gate_exits_three_on_cases_version_mismatch` |
+| T-084 | `mutant` refuses a red baseline (exit `2`) | [x] | AC-001-07; `tests/test_mutant.py::test_red_baseline_blocks_the_mutant_run`, `test_case_filter_keeps_the_cases_file_version`; `tests/test_cli.py::test_mutant_on_red_baseline_fails` |
+| T-085 | Zero executed cases is a config error (exit `2`); skip reasons reported in text, JSON and JUnit | [x] | AC-001-05; `tests/test_api.py::test_all_skipped_run_is_a_config_error`, `test_skip_reason_is_reported_next_to_an_active_match`; `tests/test_cli.py::test_run_all_skipped_is_config_error`, `test_run_prints_skip_reason`; `tests/test_report.py::test_junit_skipped_message_carries_the_reason` |
+
+Open gaps carried to their ACs (not claimed done): AC-001-03 fail-fast does not name the second worker;
+AC-001-06 JUnit invalid with ANSI in stderr; AC-001-08 supervisor hardening (T-023); AC-001-15 error-code
+comparison (`docs/comparators.md` §6, planned).
 
 ## Phase P4 — Out of scope for SPEC-001
 

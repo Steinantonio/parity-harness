@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from parity_harness.api import run as run_suite
-from parity_harness.cases import Case
+from parity_harness.cases import Case, CaseFile
 from parity_harness.config import (
     CasesConfig,
     Config,
@@ -105,6 +105,14 @@ _WORKER_SOURCES: dict[str, tuple[str, int, str]] = {
     ),
     "version_two.py": ("version-two", 2, ""),
 }
+
+def _case_file(config: Config) -> CaseFile:
+    return CaseFile(
+        schema_version=1,
+        contract_version=config.contract.version,
+        cases=_CASES,
+    )
+
 
 _CASES: tuple[Case, ...] = (
     Case(
@@ -195,7 +203,7 @@ def _single_worker(
 def _fixture_known_pass(directory: Path) -> str:
     config, worker = _single_worker(directory, "pass.py")
     try:
-        report = run_suite(config, _CASES, [worker], fail_fast=False)
+        report = run_suite(config, _case_file(config), [worker], fail_fast=False)
     finally:
         worker.close()
     _expect(report.exit_code == 0, f"expected exit 0, got {report.exit_code}")
@@ -210,7 +218,7 @@ def _fixture_known_pass(directory: Path) -> str:
 def _fixture_known_fail(directory: Path) -> str:
     config, worker = _single_worker(directory, "fail.py")
     try:
-        report = run_suite(config, _CASES, [worker], fail_fast=False)
+        report = run_suite(config, _case_file(config), [worker], fail_fast=False)
     finally:
         worker.close()
     _expect(report.exit_code == 1, f"expected exit 1, got {report.exit_code}")
@@ -225,7 +233,7 @@ def _fixture_mutant(directory: Path) -> str:
     config, worker = _single_worker(directory, "pass.py")
     try:
         results = check_mutant(
-            config, _CASES, [worker], mutation="lower-vs-invariant"
+            config, _case_file(config), [worker], mutation="lower-vs-invariant"
         )
     finally:
         worker.close()
@@ -241,7 +249,7 @@ def _fixture_timeout(directory: Path) -> str:
     )
     started = time.monotonic()
     try:
-        report = run_suite(config, _CASES, [worker], fail_fast=False)
+        report = run_suite(config, _case_file(config), [worker], fail_fast=False)
     finally:
         worker.close()
     elapsed = time.monotonic() - started
@@ -263,7 +271,7 @@ def _fixture_timeout(directory: Path) -> str:
 def _fixture_bad_json(directory: Path) -> str:
     config, worker = _single_worker(directory, "bad_json.py")
     try:
-        report = run_suite(config, _CASES, [worker], fail_fast=False)
+        report = run_suite(config, _case_file(config), [worker], fail_fast=False)
     finally:
         worker.close()
     _expect(report.exit_code == 2, f"expected exit 2, got {report.exit_code}")
@@ -280,7 +288,7 @@ def _fixture_bad_json(directory: Path) -> str:
 def _fixture_out_of_order(directory: Path) -> str:
     config, worker = _single_worker(directory, "out_of_order.py")
     try:
-        report = run_suite(config, _CASES, [worker], fail_fast=False)
+        report = run_suite(config, _case_file(config), [worker], fail_fast=False)
     finally:
         worker.close()
     _expect(report.exit_code == 2, f"expected exit 2, got {report.exit_code}")
@@ -304,7 +312,7 @@ def _fixture_out_of_order(directory: Path) -> str:
 def _fixture_version_mismatch(directory: Path) -> str:
     config, worker = _single_worker(directory, "version_two.py")
     try:
-        report = run_suite(config, _CASES, [worker], fail_fast=False)
+        report = run_suite(config, _case_file(config), [worker], fail_fast=False)
     finally:
         worker.close()
     _expect(report.exit_code == 3, f"expected exit 3, got {report.exit_code}")

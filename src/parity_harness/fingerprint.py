@@ -46,6 +46,7 @@ def _case_payload(case: Case) -> dict[str, Any]:
         "source": case.source,
         "reviewedBy": case.reviewed_by,
         "status": case.status,
+        "reason": case.reason,
     }
 
 

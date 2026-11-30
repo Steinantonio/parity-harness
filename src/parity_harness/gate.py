@@ -10,7 +10,9 @@ from parity_harness.supervisor import WorkerDescription
 
 
 def check_contract_versions(
-    config: Config, descriptions: Mapping[str, WorkerDescription]
+    config: Config,
+    descriptions: Mapping[str, WorkerDescription],
+    cases_version: int | None = None,
 ) -> None:
     expected = config.contract.version
     mismatched = {
@@ -18,9 +20,12 @@ def check_contract_versions(
         for worker_id, description in descriptions.items()
         if description.contract_version != expected
     }
-    if mismatched:
+    cases_mismatch = cases_version is not None and cases_version != expected
+    if mismatched or cases_mismatch:
+        cases_part = f" cases={cases_version}" if cases_version is not None else ""
         raise ParityError(
             ErrorCode.VERSION,
-            f"contractVersion mismatch: config={expected} workers={mismatched}",
+            f"contractVersion mismatch: config={expected}{cases_part} "
+            f"workers={mismatched}",
             hint="bump the contract and every worker together",
         )

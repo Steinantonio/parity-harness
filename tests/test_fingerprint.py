@@ -51,3 +51,26 @@ def test_cases_fingerprint_changes_when_expectation_changes() -> None:
     )
 
     assert cases_fingerprint(1, [first]) != cases_fingerprint(1, [changed])
+
+
+def test_cases_fingerprint_changes_when_reason_changes() -> None:
+    first = Case(
+        id="skip",
+        op="check",
+        input="x",
+        expected=1,
+        compare="exact",
+        status="skipped",
+        reason="flaky upstream",
+    )
+    changed = Case(
+        id="skip",
+        op="check",
+        input="x",
+        expected=1,
+        compare="exact",
+        status="skipped",
+        reason="different reason",
+    )
+
+    assert cases_fingerprint(1, [first]) != cases_fingerprint(1, [changed])

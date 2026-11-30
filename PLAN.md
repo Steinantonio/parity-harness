@@ -1,58 +1,50 @@
-# Active work — readiness steps before 100-run stability check
+# Active work — Phase 1: remove false greens
 
 ## Objective
 
-Complete the agreed work before T-068 (100 repeated runs): finish the uncommitted
-comparator work, add a ten-case cross-language demo that bootstraps dependencies
-on Windows and Linux, include deterministic contract/case hashes and worker
-contract versions in reports, and validate JUnit/SARIF in CI. Do not start the
-100-run check or push to a remote.
+Make every reproduced false green fail closed, with a regression test per case, before the
+supervisor hardening (Phase 2), the first Linux CI run (Phase 3), spec alignment (Phase 4) and the
+v0.1 close-out (Phase 5, including T-068, the 100-run check). Do not push to a remote.
 
 ## Decisions
 
-- The demo script owns bootstrap: create/reuse a local venv, locate Python 3.12+,
-  ensure pip is available, install the runtime package, then run. Network is
-  permitted only for dependency installation; a `PARITY_WHEELHOUSE` can support
-  offline bootstrap. The harness execution and workers use no network service or
-  secret. CI installs the separate dev/test dependencies.
-- Dependency fallback order must be explicit and fail visibly; never mask an
-  installer failure by silently switching to an untrusted index.
-- Python 3.12 is the harness runtime. Python and Node are the only worker languages
-  with local end-to-end evidence today; Linux CI is configured but has not run.
-- Keep `parity selftest`'s seven built-in fixtures hermetic. Real imported cases
-  belong in a separate curated, sanitized corpus with reviewed expectations, not
-  as an automatic update to selftest fixtures.
-- Do not commit until the operator has reviewed and validated the working tree.
+- Phase 0 done: history rewritten with the personal author e-mail; `docs/marketing/` removed from
+  history and ignored (kept locally). Local backup branches `backup/pre-rewrite-*` still hold the
+  old history until the owner deletes them; never push them.
+- Phase 4 decisions approved by the owner (2026-11-29): always print worker commands and require
+  `--yes` without an interactive terminal; implement error-code comparison; implement
+  `report.formats`/`report.output`; remove `gate.failOn` and `--lenient-stdout` from V1.
+- A mutant check is only meaningful on a green baseline. A red or erroring baseline is exit 2.
+- `cases.json` `contractVersion` is part of the version gate (exit 3), like the workers.
+- Comparators never treat `true`/`false` as numbers. `1` and `1.0` stay equal (number by value).
+- A path that does not exist in the output is a divergence, not `null`.
+- A run that executes zero cases (all skipped/waived) is `E_CONFIG`, exit 2: it proved nothing.
+- `skipped` and `known-divergence` require a non-empty `reason`, shown in every report.
+- Case and case-file keys are strict; options that a comparator would ignore are rejected
+  (`path` on `exact`/`json-subset` until Phase 4 implements it, `mask` on `ids`, `tolerance` outside
+  `tolerance`).
+- Python 3.12 harness; Python and Node are the only workers with local end-to-end evidence.
 
-## Current state
+## Phase 1 tasks
 
-- Branch: `develop`.
-- HEAD: `cb7d9c6 feat: add json, junit and sarif reports`.
-- Comparator, tolerance, mask, hashes, ten-case demo, report-schema tests, and
-  documentation changes are implemented but uncommitted.
-- Local verification: 79 pytest tests pass; Windows clean bootstrap exits 0 in
-  19.53s; offline wheelhouse bootstrap exits 0; demo shell script passes in
-  Git Bash on Windows. These do not prove Linux behavior.
-- Private GitHub remote `origin` exists and is empty. Per repository policy, the
-  operator performs the push; GitHub Actions cannot run until then.
-- Stopped before T-068 (100 repeated runs), as requested.
+| # | Task | Files | Status |
+|---|---|---|---|
+| 1.1 | Strict type equality and missing-path divergence in comparators | `compare.py`, `tests/test_compare.py` | done |
+| 1.2 | Strict case validation, `reason` for skip/waiver | `cases.py`, `fingerprint.py`, `tests/test_cases.py`, `tests/test_fingerprint.py` | done |
+| 1.3 | Cases version gate, zero-executed guard, mutant baseline, reason in reports | `api.py`, `gate.py`, `mutant.py`, `report.py`, `cli.py`, related tests | done |
+| 1.4 | Verify and independent review; review findings fixed (`run()`/`check_mutant()` take a `CaseFile` only, `expected` rejected with `none`, unhashable values, empty `path`, mutant version mismatch exit 3) | — | done |
+| 1.5 | Update tasks, traceability, evidence, comparators doc; commit | docs | done |
 
-## Steps
+State after Phase 1 (2026-11-29): 154 tests pass, `parity selftest` 7/7, example `run` and `mutant`
+exit 0 on Windows. Library API change: `run(config, case_file, workers)` and
+`check_mutant(config, case_file, workers)` require a `CaseFile` (T-069 docs must use this shape).
 
-1. Complete comparator work already in progress; tests pass.
-2. Add five hand-derived tokenizer cases (ten total) and cross-platform
-   bootstrap/demo scripts; Windows and Git Bash-on-Windows checks pass.
-3. Add stable SHA-256 fingerprints for the contract and cases, plus worker
-   contract versions, to machine-readable reports; tests pass.
-4. Add vendored SARIF 2.1.0 and Jenkins xUnit schema validation; local tests pass,
-   GitHub Actions run pending operator push.
-5. Update README, tasks, traceability, and evidence. Stop before T-068.
+## Later phases
 
-## Key paths
-
-- `src/parity_harness/{config,cases,api,report,cli}.py`
-- `examples/tokenizer/{contract.md,parity.yaml,cases.json,workers/}`
-- `scripts/demo.ps1`, `scripts/demo.sh`
-- `tests/`, `.github/workflows/ci.yml`
-- `specs/001-harness-core/tasks.md`, `docs/traceability.md`,
-  `docs/evidence/`, `README.md`
+2. Supervisor: kill tree on both OSes, isolate a failed worker under `--all`, payload limit,
+   catch-all exit 4, describe/error type validation, sanitize JUnit/JSON. Also: `config.py`
+   `cases.defaultCompare` with a non-string value still raises `TypeError` (traceback, exit 1);
+   `contract.version: abc` likewise.
+3. Owner pushes; fix what Linux CI reports.
+4. Spec alignment per the decisions above; traceability with no unproven `done`.
+5. Property tests, mutation score ≥ 80%, 100 repeated runs, PyPI.
