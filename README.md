@@ -59,8 +59,8 @@ and every implementation is checked against the same external artifact.
   out-of-order, version mismatch).
 - Expose the same core as a library: `run()` returns a `Report`; the CLI is an adapter.
 
-Not yet: the first real GitHub Actions run on Linux and Windows, the 100-run no-flaky check, and the
-comparator mutation-score target.
+Not yet: the first real GitHub Actions run on Linux and Windows (until then, POSIX process-group killing of
+worker process trees is unverified), the 100-run no-flaky check, and the comparator mutation-score target.
 
 ## Quick start
 

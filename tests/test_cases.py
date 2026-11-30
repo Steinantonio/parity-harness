@@ -141,7 +141,7 @@ def test_tolerance_ignored_option_rejected(tmp_path: Path, compare: str) -> None
     _rejects(tmp_path, "tolerance is ignored", compare=compare, tolerance=0.1)
 
 
-@pytest.mark.parametrize("tolerance", [True, False, -0.1, float("nan"), float("inf"), "0.1"])
+@pytest.mark.parametrize("tolerance", [True, False, -0.1, "0.1"])
 def test_bad_tolerance_rejected(tmp_path: Path, tolerance: object) -> None:
     _rejects(tmp_path, "tolerance must be a finite, non-negative", compare="tolerance", tolerance=tolerance)
 
@@ -208,3 +208,73 @@ def test_unhashable_default_compare_is_a_config_error(tmp_path: Path) -> None:
     with pytest.raises(ParityError) as exc:
         load_cases(path, default_compare=["exact"])  # type: ignore[arg-type]
     assert exc.value.code == ErrorCode.CONFIG
+
+
+@pytest.mark.parametrize("constant", ["NaN", "Infinity", "-Infinity"])
+def test_non_standard_json_constants_are_config_errors(
+    tmp_path: Path, constant: str
+) -> None:
+    path = tmp_path / "cases.json"
+    path.write_text(
+        '{"schemaVersion": 1, "contractVersion": 1, "cases": [{"id": "c", "op": "o", '
+        f'"input": {constant}, "expected": 1, "compare": "exact"}}]}}',
+        encoding="utf-8",
+        newline="\n",
+    )
+    with pytest.raises(ParityError) as exc:
+        load_cases(path)
+    assert exc.value.code == ErrorCode.CONFIG
+    assert constant in str(exc.value)
+
+
+# -- Phase 2 review fixes -------------------------------------------------------
+
+
+def _write_raw(tmp_path: Path, data: bytes | str):
+    path = tmp_path / "cases.json"
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+    path.write_bytes(data)
+    return path
+
+
+_CASE_TEMPLATE = (
+    '{"schemaVersion": 1, "contractVersion": 1, "cases": '
+    '[{"id": "c", "op": "o", "input": %s, "expected": 1, "compare": "exact"}]}'
+)
+
+
+@pytest.mark.parametrize(
+    "literal", ["1e400", "-1e400", r'"\ud800"', r'{"\udfff": 1}', r'["ok", "\ud800"]']
+)
+def test_non_finite_and_lone_surrogate_in_cases_are_config_errors(tmp_path: Path, literal: str) -> None:
+    with pytest.raises(ParityError) as exc:
+        load_cases(_write_raw(tmp_path, _CASE_TEMPLATE % literal))
+    assert exc.value.code == ErrorCode.CONFIG
+
+
+def test_non_utf8_cases_file_is_config_error(tmp_path: Path) -> None:
+    with pytest.raises(ParityError) as exc:
+        load_cases(_write_raw(tmp_path, b'{"schemaVersion": "\xff"}'))
+    assert exc.value.code == ErrorCode.CONFIG
+    assert "cases.json" in str(exc.value)
+
+
+def test_deeply_nested_cases_file_is_config_error(tmp_path: Path) -> None:
+    with pytest.raises(ParityError) as exc:
+        load_cases(_write_raw(tmp_path, "[" * 100000 + "]" * 100000))
+    assert exc.value.code == ErrorCode.CONFIG
+    assert "cases.json" in str(exc.value)
+
+
+def test_unreadable_cases_file_is_config_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = _write_raw(tmp_path, "{}")
+
+    def deny(self: Path, *args: object, **kwargs: object) -> str:
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(Path, "read_text", deny)
+    with pytest.raises(ParityError) as exc:
+        load_cases(path)
+    assert exc.value.code == ErrorCode.CONFIG
+    assert "cases.json" in str(exc.value)

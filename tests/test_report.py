@@ -101,3 +101,23 @@ def test_sarif_reports_version_mismatch() -> None:
     results = payload["runs"][0]["results"]
     assert len(results) == 1
     assert results[0]["ruleId"] == "E_VERSION"
+
+
+def test_junit_replaces_xml_invalid_characters() -> None:
+    from parity_harness.report import Comparison, Report
+
+    raw = "<ESC>[31mboom<ESC>[0m <SOH> <SUR> <FFFE>"
+    raw = raw.replace("<ESC>", chr(0x1B)).replace("<SOH>", chr(1))
+    raw = raw.replace("<SUR>", chr(0xD800)).replace("<FFFE>", chr(0xFFFE))
+    expected = "\\x1b[31mboom\\x1b[0m \\x01 \\ud800 \\ufffe"
+    report = Report(
+        contract="c",
+        contract_version=1,
+        comparisons=[Comparison("a", "w", "error", error=raw)],
+        errors=["bad " + chr(0) + " " + chr(0x1F)],
+    )
+    xml = report.to_junit()
+    root = ET.fromstring(xml)
+    assert expected in xml
+    assert "bad \\x00 \\x1f" in xml
+    assert root.find("testcase/error").get("message") == expected

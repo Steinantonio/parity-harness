@@ -75,15 +75,59 @@ class CaseFile:
     cases: tuple[Case, ...]
 
 
+def _reject_constant(name: str) -> Any:
+    _fail(f"cases file contains non-standard JSON constant {name}", "use strict JSON")
+
+
+def reject_non_finite_float(text: str) -> float:
+    """`parse_float` hook: `1e400` parses to inf without going through `parse_constant`."""
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError(f"non-finite number {text} is not valid JSON")
+    return value
+
+
+def has_unencodable_text(value: Any) -> bool:
+    """True if any string or object key (at any depth) cannot be encoded as UTF-8."""
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            try:
+                item.encode("utf-8")
+            except UnicodeEncodeError:
+                return True
+        elif isinstance(item, dict):
+            stack.extend(item.keys())
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            stack.extend(item)
+    return False
+
+
 def load_cases(path: str | Path, default_compare: str | None = None) -> CaseFile:
     case_path = Path(path)
     if not case_path.is_file():
         _fail(f"cases file not found: {case_path}")
 
     try:
-        raw = json.loads(case_path.read_text(encoding="utf-8"))
+        raw = json.loads(
+            case_path.read_text(encoding="utf-8"),
+            parse_constant=_reject_constant,
+            parse_float=reject_non_finite_float,
+        )
     except json.JSONDecodeError as exc:
         _fail(f"invalid JSON in {case_path}: {exc}")
+    except UnicodeDecodeError as exc:
+        _fail(f"cases file is not valid UTF-8: {case_path}: {exc}")
+    except OSError as exc:
+        _fail(f"cannot read cases file {case_path}: {exc}")
+    except RecursionError:
+        _fail(f"cases file is nested too deeply: {case_path}")
+    except ValueError as exc:
+        _fail(f"invalid JSON in {case_path}: {exc}")
+    if has_unencodable_text(raw):
+        _fail(f"cases file contains a string that is not valid Unicode (lone surrogate): {case_path}")
 
     if not isinstance(raw, dict):
         _fail("cases file must be a JSON object")

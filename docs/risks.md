@@ -2,7 +2,7 @@
 
 - **Status:** living document
 - **Owner:** orchestrator
-- **Last updated:** 2026-11-22
+- **Last updated:** 2026-11-30
 
 Scoring: **L** = likelihood (1 low, 3 high), **I** = impact (1 low, 3 high). A risk with L×I ≥ 6 needs a
 named mitigation and a trigger.
@@ -12,7 +12,7 @@ named mitigation and a trigger.
 | R-01 | **False confidence**: a green suite is read as "correct" | 3 | 3 | README and report distinguish "matched" from "proven"; contract is external; negative controls | A user says "certified" | architect |
 | R-02 | **Unicode/locale flakiness**: passes on one machine, fails on another | 3 | 3 | NFC default; UTF-8 forced; tr-TR, `ß`, emoji and combining-mark cases; Windows + Linux CI | A case fails only on one OS | conformance engineer |
 | R-03 | **Float drift**: ranking unchanged, arithmetic changed | 2 | 2 | Ordering-only default; `tolerance` per case; mutant for the tolerance comparator | A constant change passes silently | conformance engineer |
-| R-04 | **Process hangs or zombies** | 2 | 3 | Timeout, kill process tree, stderr tail, `worker-timeout` case | CI hangs > timeout + 2 s | conformance engineer |
+| R-04 | **Process hangs or zombies** | 2 | 3 | Timeout; Windows Job Object (kill-on-close) and POSIX process-group kill (POSIX unverified until the first Linux CI run); `close()` never blocks on an orphan pipe; a fatal worker failure restarts the worker, at most 3 per run; bounded stderr tail; `worker-timeout` case | CI hangs > timeout + 2 s | conformance engineer |
 | R-05 | **Scope creep**: N languages × M transports before the core is boring | 3 | 3 | v0.1 = stdio + Python/Node; HTTP/MCP only in SPEC-002 | A PR adds a transport before AC-001-12 | architect |
 | R-06 | **Security/trust**: `parity.yaml` runs arbitrary commands | 2 | 3 | Print the command; `--yes` required for new workers; no auto-run from untrusted repos | A config from a stranger is executed | architect |
 | R-07 | **Adoption**: "another test framework" | 3 | 3 | One-command demo; JUnit/SARIF; integrate, do not replace; five-minute path | 10 conversations, 0 installs | orchestrator |

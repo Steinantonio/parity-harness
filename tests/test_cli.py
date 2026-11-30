@@ -241,3 +241,44 @@ def test_cases_version_mismatch_exits_three_for_run_and_mutant(tmp_path) -> None
     config = _example_copy(tmp_path, _bump_cases_version)
     assert main(["run", "--config", config]) == 3
     assert main(["mutant", "--config", config]) == 3
+
+
+def test_unexpected_exception_exits_four_as_internal_error(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import parity_harness.cli as cli
+
+    def boom() -> int:
+        raise RuntimeError("kaput")
+
+    monkeypatch.setattr(cli, "_selftest", boom)
+    assert main(["selftest"]) == 4
+    err = capsys.readouterr().err
+    assert "E_INTERNAL: RuntimeError: kaput" in err
+    assert "harness bug" in err
+    assert "Traceback" not in err
+
+
+def test_keyboard_interrupt_exits_130(monkeypatch: pytest.MonkeyPatch) -> None:
+    import parity_harness.cli as cli
+
+    def interrupted() -> int:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli, "_selftest", interrupted)
+    assert main(["selftest"]) == 130
+
+
+def test_nan_in_report_difference_is_rejected() -> None:
+    from parity_harness.compare import Difference
+    from parity_harness.report import Comparison, Report
+
+    report = Report(
+        contract="c",
+        contract_version=1,
+        comparisons=[
+            Comparison("a", "w", "diverged", difference=Difference("a", "value", 1, float("nan")))
+        ],
+    )
+    with pytest.raises(ValueError):
+        report.to_json()

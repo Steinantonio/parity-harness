@@ -298,7 +298,20 @@ def _not_implemented(command: str) -> int:
 def main(argv: list[str] | None = None) -> int:
     _force_utf8()
     args = _build_parser().parse_args(argv)
+    try:
+        return _dispatch(args)
+    except KeyboardInterrupt:
+        return 130
+    except ParityError as exc:
+        print(str(exc), file=sys.stderr)
+        return exc.exit_code
+    except Exception as exc:  # noqa: BLE001 - last-resort catch-all
+        print(f"{ErrorCode.INTERNAL}: {type(exc).__name__}: {exc}", file=sys.stderr)
+        print("hint: this is a harness bug; please report it", file=sys.stderr)
+        return 4
 
+
+def _dispatch(args: argparse.Namespace) -> int:
     if args.command == "doctor":
         return _doctor()
     if args.command == "run":

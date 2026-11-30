@@ -56,3 +56,21 @@ def test_junit_green_and_divergence_validate_against_jenkins_xunit_schema() -> N
     for report in (green, red, with_skip):
         root = etree.fromstring(report.to_junit().encode("utf-8"))
         assert schema.validate(root), str(schema.error_log)
+
+
+def test_junit_with_control_characters_validates_against_schema() -> None:
+    from parity_harness.compare import Difference
+    from parity_harness.report import Comparison, Report
+
+    schema = etree.XMLSchema(etree.parse(str(SCHEMAS / "junit-10.xsd")))
+    report = Report(
+        contract="c",
+        contract_version=1,
+        comparisons=[
+            Comparison("a", "w", "error", error="\x1b[31mboom\x1b[0m\x01"),
+            Comparison("b", "w", "diverged", difference=Difference("b", "f\x01", "x\x1b", "y")),
+        ],
+        errors=["harness \x1b[0m"],
+    )
+    root = etree.fromstring(report.to_junit().encode("utf-8"))
+    assert schema.validate(root), str(schema.error_log)

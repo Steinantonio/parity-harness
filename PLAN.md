@@ -1,12 +1,53 @@
-# Active work — Phase 1: remove false greens
+# Active work — Phase 2: supervisor and robustness
 
 ## Objective
 
-Make every reproduced false green fail closed, with a regression test per case, before the
-supervisor hardening (Phase 2), the first Linux CI run (Phase 3), spec alignment (Phase 4) and the
-v0.1 close-out (Phase 5, including T-068, the 100-run check). Do not push to a remote.
+Phase 1 (false greens) is committed (73f6111). Phase 2 hardens the OS-facing supervisor and the
+error paths so a broken worker or config never hangs, never cascades into misleading errors and
+never produces an invalid report or the wrong exit code. Then: first Linux CI run (Phase 3), spec
+alignment (Phase 4), v0.1 close-out (Phase 5, including T-068). Do not push to a remote.
 
-## Decisions
+## Phase 2 decisions (2026-11-30)
+
+- Process tree: Windows workers run inside a Job Object (kill-on-close, terminated on timeout and
+  close); POSIX workers start in a new session and the whole process group is killed. Killing works
+  even when the direct child already exited and a grandchild still holds a pipe.
+- `close()` never blocks on a pipe still held by an orphan.
+- Fatal worker failures (timeout, EOF, invalid JSON, wrong id, oversized line, invalid UTF-8,
+  invalid response shape) leave the worker unusable; under `--all` the next case restarts it
+  (fresh process, `describe` re-checked). At most 3 restarts per worker per run; after that the
+  remaining cases for that worker are errors naming the first failure. Assumption stated to the
+  owner; reversible.
+- Worker stdout is read as bytes: one line at most 16 MiB (constant for now; `--max-payload` is
+  Phase 4), strict UTF-8, strict JSON (`NaN`/`Infinity` rejected). `cases.json` is parsed strictly too.
+- Response shape is strict: `id` equals the request id string; `ok` is a bool; `ok: false` needs an
+  `error` object with a string `code`; `describe` needs a string `name`, an int (not bool)
+  `contractVersion` and a list-of-strings `capabilities`. Violations are `E_PROTOCOL`.
+- ANSI escape sequences are stripped from the stderr tail; JUnit text and attributes replace
+  XML-invalid control characters with a visible `\xNN`; JSON/SARIF reports use `allow_nan=False`.
+- `parity.yaml` values are type-checked (strings, ints not bools, positive timeouts, string
+  `defaultCompare`); any remaining unexpected exception in the CLI is `E_INTERNAL`, exit 4.
+
+## Phase 2 tasks
+
+| # | Task | Files | Status |
+|---|---|---|---|
+| 2.1 | Supervisor: process tree, non-blocking close, byte framing, strict protocol, restart policy | `supervisor.py`, `tests/test_supervisor.py`, `tests/fixtures/` | done |
+| 2.2 | Config types, strict JSON in cases, CLI catch-all exit 4, report sanitizing | `config.py`, `cases.py`, `cli.py`, `report.py`, related tests | done |
+| 2.3 | Verify with the reproduction probes; independent review | — | done |
+| 2.4 | Docs, evidence (AC-001-06, -08, -11, -15), tasks, traceability; commit | docs | done (commit by orchestrator) |
+
+State after Phase 2 (2026-11-30): `python -m pytest -q -o addopts=` → `239 passed in 14.48s`;
+`tests/test_supervisor.py` → `31 passed` in three consecutive runs; `parity selftest` → `7/7 fixtures behaved as
+expected`; `scripts/demo.ps1` exit 0 on Windows 10.0.19045, Python 3.12.10. Verified on Windows: a worker whose
+orphan grandchild holds stdout no longer makes a 1s timeout take 12.3s (now 1.3s), and a fatal worker failure
+under `--all` no longer cascades into later cases. Not verified: POSIX process-group kill (`start_new_session` +
+`os.killpg`), the `taskkill` fallback when the Job Object fails, and Linux overall; these wait for the first
+GitHub Actions run (Phase 3, owner pushes). Still open for Phase 4 (owner-approved): printing worker commands and
+`--yes`, error-code comparison, `report.formats`/`report.output`, removing `gate.failOn` and `--lenient-stdout`,
+fail-fast naming the second worker (AC-001-03), doctor checks, SARIF locations.
+
+## Phase 1 decisions (still in force)
 
 - Phase 0 done: history rewritten with the personal author e-mail; `docs/marketing/` removed from
   history and ignored (kept locally). Local backup branches `backup/pre-rewrite-*` still hold the
@@ -25,7 +66,7 @@ v0.1 close-out (Phase 5, including T-068, the 100-run check). Do not push to a r
   `tolerance`).
 - Python 3.12 harness; Python and Node are the only workers with local end-to-end evidence.
 
-## Phase 1 tasks
+## Phase 1 tasks (done)
 
 | # | Task | Files | Status |
 |---|---|---|---|
@@ -41,10 +82,7 @@ exit 0 on Windows. Library API change: `run(config, case_file, workers)` and
 
 ## Later phases
 
-2. Supervisor: kill tree on both OSes, isolate a failed worker under `--all`, payload limit,
-   catch-all exit 4, describe/error type validation, sanitize JUnit/JSON. Also: `config.py`
-   `cases.defaultCompare` with a non-string value still raises `TypeError` (traceback, exit 1);
-   `contract.version: abc` likewise.
+2. Supervisor and robustness — done (see Phase 2 above).
 3. Owner pushes; fix what Linux CI reports.
 4. Spec alignment per the decisions above; traceability with no unproven `done`.
 5. Property tests, mutation score ≥ 80%, 100 repeated runs, PyPI.

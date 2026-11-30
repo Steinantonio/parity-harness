@@ -7,6 +7,7 @@ random id. The same comparisons always produce byte-identical output.
 from __future__ import annotations
 
 import json
+import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from typing import Any
@@ -60,6 +61,22 @@ _SARIF_RULES: tuple[dict[str, Any], ...] = (
         "defaultConfiguration": {"level": "error"},
     },
 )
+
+# Characters invalid in XML 1.0: C0 controls except \t \n \r, lone surrogates,
+# U+FFFE and U+FFFF.
+_XML_INVALID_RE = re.compile(
+    "[\x00-\x08\x0b\x0c\x0e-\x1f" + "\ud800-\udfff" + "\ufffe\uffff]"
+)
+
+
+def _xml_escape_char(match: re.Match[str]) -> str:
+    code = ord(match.group(0))
+    return f"\\x{code:02x}" if code < 0x100 else f"\\u{code:04x}"
+
+
+def _xml_safe(text: str) -> str:
+    """Replace XML-invalid characters with a visible `\\xNN` / `\\uNNNN` escape."""
+    return _XML_INVALID_RE.sub(_xml_escape_char, text)
 
 
 @dataclass
@@ -154,7 +171,9 @@ class Report:
         return payload
 
     def to_json(self) -> str:
-        return json.dumps(self.to_dict(), indent=2, sort_keys=True, ensure_ascii=False)
+        return json.dumps(
+            self.to_dict(), indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False
+        )
 
     def render_text(self) -> str:
         lines = [f"contract: {self.contract} v{self.contract_version}"]
@@ -205,7 +224,7 @@ class Report:
         suite = ET.Element(
             "testsuite",
             {
-                "name": f"parity.{self.contract}",
+                "name": _xml_safe(f"parity.{self.contract}"),
                 "tests": str(len(self.comparisons) + len(self.errors)),
                 "failures": str(failures),
                 "errors": str(errors),
@@ -228,38 +247,45 @@ class Report:
         if properties:
             properties_node = ET.SubElement(suite, "properties")
             for name, value in sorted(properties.items()):
-                ET.SubElement(properties_node, "property", {"name": name, "value": value})
+                ET.SubElement(
+                    properties_node,
+                    "property",
+                    {"name": _xml_safe(name), "value": _xml_safe(value)},
+                )
 
         for comparison in self.comparisons:
             testcase = ET.SubElement(
                 suite,
                 "testcase",
                 {
-                    "name": comparison.case_id,
-                    "classname": f"parity.{self.contract}.{comparison.worker_id}",
+                    "name": _xml_safe(comparison.case_id),
+                    "classname": _xml_safe(
+                        f"parity.{self.contract}.{comparison.worker_id}"
+                    ),
                 },
             )
             if comparison.status == "diverged":
-                message = comparison.describe()
+                message = _xml_safe(comparison.describe())
                 failure = ET.SubElement(testcase, "failure", {"message": message})
                 failure.text = message
             elif comparison.status == "error":
-                message = comparison.error or "worker error"
+                message = _xml_safe(comparison.error or "worker error")
                 error = ET.SubElement(testcase, "error", {"message": message})
                 error.text = message
             elif comparison.status in {"skipped", "waived"}:
                 message = comparison.status
                 if comparison.reason:
                     message = f"{comparison.status}: {comparison.reason}"
-                ET.SubElement(testcase, "skipped", {"message": message})
+                ET.SubElement(testcase, "skipped", {"message": _xml_safe(message)})
 
-        for message in self.errors:
+        for raw_message in self.errors:
+            message = _xml_safe(raw_message)
             testcase = ET.SubElement(
                 suite,
                 "testcase",
                 {
                     "name": "version-gate" if self.error_code == "E_VERSION" else "harness",
-                    "classname": f"parity.{self.contract}",
+                    "classname": _xml_safe(f"parity.{self.contract}"),
                 },
             )
             error = ET.SubElement(testcase, "error", {"message": message})
@@ -350,4 +376,6 @@ class Report:
             "version": "2.1.0",
             "runs": [run],
         }
-        return json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False)
+        return json.dumps(
+            payload, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False
+        )
