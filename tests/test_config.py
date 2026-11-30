@@ -18,6 +18,8 @@ def test_load_example_config() -> None:
     assert [worker.id for worker in config.workers] == ["py", "node"]
     assert config.cases.file == "cases.json"
     assert config.cases.default_compare == "exact"
+    assert config.contract_hash is not None
+    assert config.contract_hash.startswith("sha256:")
 
 
 def test_unknown_top_level_key_fails(tmp_path: Path) -> None:

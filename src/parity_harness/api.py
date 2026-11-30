@@ -12,6 +12,7 @@ from parity_harness.cases import Case
 from parity_harness.compare import compare
 from parity_harness.config import Config
 from parity_harness.errors import ParityError
+from parity_harness.fingerprint import cases_fingerprint
 from parity_harness.gate import check_contract_versions
 from parity_harness.report import Comparison, Report
 from parity_harness.supervisor import Worker
@@ -28,10 +29,18 @@ def run(
         contract=config.contract.name,
         contract_version=config.contract.version,
         contract_source=config.contract.source,
+        contract_hash=config.contract_hash,
     )
 
     try:
-        descriptions = {worker.id: worker.describe() for worker in workers}
+        report.cases_hash = cases_fingerprint(config.contract.version, cases)
+        descriptions = {}
+        for worker in workers:
+            descriptions[worker.id] = worker.describe()
+        report.worker_contract_versions = {
+            worker_id: description.contract_version
+            for worker_id, description in descriptions.items()
+        }
         check_contract_versions(config, descriptions)
     except ParityError as exc:
         report.error_code = exc.code.value

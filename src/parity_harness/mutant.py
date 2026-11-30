@@ -60,11 +60,27 @@ def _duplicate_last(value: Any) -> Any:
     return value
 
 
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _bump_number(value: Any) -> Any:
+    """Shift every numeric leaf by one, to prove tolerance still detects drift."""
+    if _is_number(value):
+        return value + 1
+    if isinstance(value, list):
+        return [_bump_number(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _bump_number(item) for key, item in value.items()}
+    return value
+
+
 MUTATIONS: dict[str, Callable[[Any], Any]] = {
     "lower-vs-invariant": _fold_accents,
     "drop-last": _drop_last,
     "sort": _sort,
     "duplicate-last": _duplicate_last,
+    "bump-number": _bump_number,
 }
 
 DEFAULT_MUTATION = "lower-vs-invariant"

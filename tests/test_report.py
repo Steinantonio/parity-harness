@@ -31,7 +31,7 @@ def test_json_is_deterministic_and_has_no_timestamp() -> None:
     payload = json.loads(first)
     assert payload["ok"] is True
     assert payload["exitCode"] == 0
-    assert len(payload["comparisons"]) == 5
+    assert len(payload["comparisons"]) == 10
 
 
 def test_junit_names_the_failure() -> None:
@@ -46,6 +46,13 @@ def test_junit_names_the_failure() -> None:
     failure = root.find("./testcase[@name='tokenize-unicode']/failure")
     assert failure is not None
     assert "expected=" in (failure.get("message") or "")
+    properties = {
+        item.get("name"): item.get("value")
+        for item in root.findall("./properties/property")
+    }
+    assert properties["contractHash"].startswith("sha256:")
+    assert properties["casesHash"].startswith("sha256:")
+    assert properties["workerContractVersion.fake"] == "1"
 
 
 def test_junit_reports_version_gate_as_error() -> None:
@@ -69,6 +76,9 @@ def test_sarif_names_the_divergence() -> None:
     assert results[0]["level"] == "error"
     assert results[0]["properties"]["caseId"] == "tokenize-unicode"
     assert results[0]["properties"]["workerId"] == "fake"
+    assert payload["runs"][0]["properties"]["contractHash"].startswith("sha256:")
+    assert payload["runs"][0]["properties"]["casesHash"].startswith("sha256:")
+    assert payload["runs"][0]["properties"]["workerContractVersions"] == {"fake": 1}
 
 
 def test_sarif_reports_version_mismatch() -> None:

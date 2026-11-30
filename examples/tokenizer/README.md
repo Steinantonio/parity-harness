@@ -1,6 +1,6 @@
 # Tokenizer example
 
-One contract, two workers, five cases. This is the smallest end-to-end example of the pattern.
+One contract, two workers, ten hand-derived cases. This is the end-to-end example of the pattern.
 
 ## Files
 
@@ -8,7 +8,7 @@ One contract, two workers, five cases. This is the smallest end-to-end example o
 |---|---|
 | `contract.md` | The frozen rules |
 | `parity.yaml` | The contract, workers, cases and report config |
-| `cases.json` | Five hand-derived cases |
+| `cases.json` | Ten hand-derived cases, including Unicode, Turkish `I`, emoji and CRLF |
 | `workers/python/worker.py` | Python worker, NDJSON over stdio |
 | `workers/node/worker.mjs` | Node worker, NDJSON over stdio |
 
@@ -30,10 +30,10 @@ Node:
 
 Both should answer with `contractVersion: 1` and, for the run, `["ação","crédito"]`.
 
-## Once `parity run` is implemented
+## Run the harness
 
 ```powershell
 parity run --config parity.yaml
 ```
 
-Expected: five cases, two workers, exit `0`.
+Expected: ten cases, twenty comparisons, two workers and exit `0`.

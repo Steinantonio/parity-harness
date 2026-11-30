@@ -25,7 +25,22 @@ def test_green_run() -> None:
     report = run(config, cases, [FakeWorker()])
     assert report.ok
     assert report.exit_code == 0
-    assert len(report.comparisons) == 5
+    assert len(report.comparisons) == 10
+
+
+def test_report_contains_fingerprints_and_worker_contract_versions() -> None:
+    config, cases = load()
+    report = run(config, cases, [FakeWorker("py")])
+
+    assert report.contract_hash == config.contract_hash
+    assert report.cases_hash is not None
+    assert report.cases_hash.startswith("sha256:")
+    assert report.worker_contract_versions == {"py": 1}
+
+    payload = report.to_dict()
+    assert payload["contractHash"] == config.contract_hash
+    assert payload["casesHash"] == report.cases_hash
+    assert payload["workerContractVersions"] == {"py": 1}
 
 
 def test_every_worker_runs_every_case_in_order() -> None:

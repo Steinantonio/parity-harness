@@ -90,3 +90,66 @@ def test_every_mutation_is_total(name: str) -> None:
     mutation = MUTATIONS[name]
     for value in (None, 1, "x", [], [1, 2, 3], {"a": "ção"}):
         mutation(value)
+
+
+def test_exact_mutation_is_detected() -> None:
+    config, _ = load()
+    case = Case(
+        id="exact",
+        op="tokenize",
+        input="x",
+        expected=["ação"],
+        compare="exact",
+    )
+    worker = FakeWorker(outputs={"exact": ["ação"]})
+    results = check_mutant(
+        config, [case], [worker], mutation="lower-vs-invariant"
+    )
+    assert results[0].detected
+
+
+def test_ids_mutation_is_detected() -> None:
+    config, _ = load()
+    case = Case(
+        id="ids",
+        op="search",
+        input="x",
+        expected=["a", "b"],
+        compare="ids",
+    )
+    worker = FakeWorker(outputs={"ids": ["a", "b"]})
+    results = check_mutant(config, [case], [worker], mutation="drop-last")
+    assert results[0].detected
+
+
+def test_json_subset_mutation_is_detected() -> None:
+    config, _ = load()
+    case = Case(
+        id="subset",
+        op="answer",
+        input="x",
+        expected={"label": "ação", "grounded": True},
+        compare="json-subset",
+    )
+    worker = FakeWorker(
+        outputs={"subset": {"label": "ação", "grounded": True}}
+    )
+    results = check_mutant(
+        config, [case], [worker], mutation="lower-vs-invariant"
+    )
+    assert results[0].detected
+
+
+def test_tolerance_mutation_is_detected() -> None:
+    config, _ = load()
+    case = Case(
+        id="score",
+        op="score",
+        input="x",
+        expected={"score": 1.0},
+        compare="tolerance",
+        tolerance=0.001,
+    )
+    worker = FakeWorker(outputs={"score": {"score": 1.0}})
+    results = check_mutant(config, [case], [worker], mutation="bump-number")
+    assert results[0].detected

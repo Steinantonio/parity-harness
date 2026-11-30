@@ -1,0 +1,53 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from lxml import etree
+from jsonschema import Draft4Validator, FormatChecker
+
+from fakes import FakeWorker
+
+from parity_harness.api import run
+from parity_harness.cases import Case, load_cases
+from parity_harness.config import load_config
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLE = ROOT / "examples" / "tokenizer" / "parity.yaml"
+SCHEMAS = ROOT / "tests" / "schemas"
+
+
+def _reports() -> tuple[object, object]:
+    config = load_config(EXAMPLE)
+    cases = load_cases(EXAMPLE.parent / "cases.json", "exact").cases
+    green = run(config, cases, [FakeWorker("py")], fail_fast=False)
+    red = run(
+        config,
+        cases,
+        [FakeWorker("py", outputs={"tokenize-unicode": ["wrong"]})],
+        fail_fast=False,
+    )
+    return green, red
+
+
+def test_sarif_green_and_divergence_validate_against_official_schema() -> None:
+    schema_path = SCHEMAS / "sarif-schema-2.1.0.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    Draft4Validator.check_schema(schema)
+    validator = Draft4Validator(schema, format_checker=FormatChecker())
+    green, red = _reports()
+
+    for report in (green, red):
+        instance = json.loads(report.to_sarif())
+        errors = sorted(validator.iter_errors(instance), key=lambda error: list(error.path))
+        assert errors == [], "\n".join(error.message for error in errors)
+
+
+def test_junit_green_and_divergence_validate_against_jenkins_xunit_schema() -> None:
+    schema_path = SCHEMAS / "junit-10.xsd"
+    schema = etree.XMLSchema(etree.parse(str(schema_path)))
+    green, red = _reports()
+
+    for report in (green, red):
+        root = etree.fromstring(report.to_junit().encode("utf-8"))
+        assert schema.validate(root), str(schema.error_log)

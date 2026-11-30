@@ -42,14 +42,14 @@ keeps both honest.
 | AC-001-02 | Same cases, every worker, same order | `docs/evidence/AC-001-02.md` | done |
 | AC-001-03 | Divergence names case and field | `docs/evidence/AC-001-03.md` | done |
 | AC-001-04 | Version gate runs before cases | `docs/evidence/AC-001-04.md` | done |
-| AC-001-05 | Comparators are explicit and validated | `tests/test_compare.py`; `json-subset` and `tolerance` pending | partial |
-| AC-001-06 | Reports are consumable | `docs/evidence/AC-001-06.md` | done |
+| AC-001-05 | Comparators are explicit and validated | `docs/evidence/AC-001-05.md` | done |
+| AC-001-06 | Reports are consumable | `docs/evidence/AC-001-06.md`, `tests/test_report_schema.py` | done |
 | AC-001-07 | Mutant proves the suite can fail | `docs/evidence/AC-001-07.md` | done |
 | AC-001-08 | Timeout and crash do not hang | `docs/evidence/AC-001-08.md` | done |
-| AC-001-09 | Comparison core is deterministic | `docs/evidence/AC-001-09.md` | done |
+| AC-001-09 | Comparison core is deterministic | `docs/evidence/AC-001-09.md`, `tests/test_fingerprint.py` | done |
 | AC-001-10 | UTF-8 and locale are explicit | `tests/test_supervisor.py::test_describe_and_run_unicode`; `straße`/`I`/emoji/CRLF pending | partial |
 | AC-001-11 | Worker protocol is request/response | `docs/evidence/AC-001-11.md` | done |
-| AC-001-12 | Five-minute demo | `docs/evidence/AC-001-12.md` | pending |
+| AC-001-12 | Five-minute demo | `docs/evidence/AC-001-12.md` | partial — Windows passed; Linux Actions pending |
 | AC-001-13 | Selftest proves the harness | `docs/evidence/AC-001-13.md` | done |
 | AC-001-14 | Library and CLI agree | `docs/evidence/AC-001-14.md` | done |
 | AC-001-15 | Error taxonomy is explicit | `docs/evidence/AC-001-15.md` | done |
@@ -60,9 +60,9 @@ keeps both honest.
 |---|---|---|
 | Brief | `docs/brief.md` exists | done |
 | Constitution | `specs/constitution.md` exists | done |
-| Spec | `specs/001-harness-core/spec.md` exists | draft |
+| Spec | `specs/001-harness-core/spec.md` exists | approved |
 | Plan | `specs/001-harness-core/plan.md` exists | draft |
-| Tasks | `specs/001-harness-core/tasks.md` exists | draft |
+| Tasks | `specs/001-harness-core/tasks.md` exists | in progress |
 | Current harness audit | `docs/research/0001-current-harness-audit.md` | done |
 | Environment matrix | `docs/research/0002-environment-matrix.md` | draft |
 | Case catalog | `docs/research/0003-case-catalog.md` | draft |

@@ -48,7 +48,7 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 | T-030 | Determinism test and UTF-8 test | [x] | `tests/test_report.py` (byte-identical JSON), `tests/test_supervisor.py` (UTF-8) |
 | T-031 | Error taxonomy and exit codes `0/1/2/3/4` | [x] | `errors.py`, `tests/test_errors.py` |
 | T-032 | `parity selftest` fixture repo and runner | [x] | `selftest.py`, `tests/test_selftest.py` |
-| T-033 | Deterministic report with contract/case hashes and worker versions | [ ] | AC-001-09 |
+| T-033 | Deterministic report with contract/case hashes and worker contract versions | [x] | `fingerprint.py`, `tests/test_fingerprint.py`, `Report` metadata |
 | T-034 | Library API skeleton (`run()` → `Report`) | [x] | `api.py`, `tests/test_api.py` |
 
 ## Phase P2 — Comparison and reports
@@ -57,15 +57,15 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 |---|---|---|---|
 | T-040 | Comparator registry and `ids` | [x] | `compare.py`, `tests/test_compare.py` |
 | T-041 | Comparator `exact` | [x] | `compare.py`, `tests/test_compare.py` |
-| T-042 | Comparator `json-subset` | [ ] | AC-001-05 |
-| T-043 | Comparator `tolerance` | [ ] | AC-001-05 |
+| T-042 | Comparator `json-subset` | [x] | `compare.py`, `tests/test_compare.py` |
+| T-043 | Comparator `tolerance` | [x] | `compare.py`, `tests/test_compare.py` |
 | T-044 | Defer `unordered-set` / `multiset` to SPEC-002 | [x] | scope decision |
 | T-045 | JSON report | [x] | `report.py` `to_json`, `tests/test_report.py` |
 | T-046 | JUnit XML report | [x] | `report.py` `to_junit`, `tests/test_report.py` |
 | T-047 | SARIF report | [x] | `report.py` `to_sarif`, `tests/test_report.py` |
 | T-048 | `parity gate` | [x] | `gate.py`; `parity gate` exits 0 with 2 workers |
 | T-049 | `parity explain <case>` | [x] | `explain.py`, `tests/test_explain.py` |
-| T-050 | `mask` for volatile fields | [ ] | AC-001-05 |
+| T-050 | `mask` for volatile fields | [x] | `compare.py`, `tests/test_compare.py` |
 | T-051 | Property-based tests for comparators | [ ] | AC-001-05 |
 | T-052 | Mutation score ≥ 80% for the comparator core | [ ] | AC-001-07 |
 | T-053 | Negative controls: known-equal and known-different corpus | [ ] | AC-001-05 |
@@ -74,14 +74,14 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 
 | ID | Task | Status | AC |
 |---|---|---|---|
-| T-060 | `parity mutant` with three mutations | [x] | `mutant.py` (4 mutations), `tests/test_mutant.py` |
-| T-061 | Mutant fixtures for every comparator | [ ] | AC-001-07 |
-| T-062 | Demo scripts (`demo.ps1`, `demo.sh`) | [ ] | AC-001-12 |
-| T-063 | CI workflow: python, node, dotnet, cross-platform | [ ] | AC-001-10 |
+| T-060 | `parity mutant` with declared mutations | [x] | `mutant.py` (5 mutations), `tests/test_mutant.py` |
+| T-061 | Mutant fixtures for every comparator | [x] | `tests/test_mutant.py` (exact, ids, json-subset, tolerance) |
+| T-062 | Demo scripts (`demo.ps1`, `demo.sh`) with dependency bootstrap | [~] | Windows end-to-end passed; true Linux run pending |
+| T-063 | CI workflow: python, node, dotnet, cross-platform | [~] | Windows/Linux matrix and develop trigger configured; Actions run pending; .NET worker deferred |
 | T-064 | Benchmark: 100 cases × 3 workers | [ ] | NFR |
 | T-065 | Release checklist and evidence log | [ ] | all |
 | T-066 | `--non-interactive`, `--no-color`, `--quiet`, `--output-dir` | [ ] | AC-001-06 |
-| T-067 | JUnit/SARIF schema validation in CI | [ ] | AC-001-06 |
+| T-067 | JUnit/SARIF schema validation in CI | [~] | vendored schemas + local tests pass; first Actions run pending |
 | T-068 | No-flaky: 100 repeated runs, no retry | [ ] | NFR |
 | T-069 | Public library API docs and example | [ ] | AC-001-14 |
 | T-070 | PyPI package and five-minute quick start | [ ] | AC-001-12 |

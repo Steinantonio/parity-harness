@@ -117,6 +117,8 @@ def load_cases(path: str | Path, default_compare: str | None = None) -> CaseFile
         tolerance = item.get("tolerance")
         if tolerance is not None and not isinstance(tolerance, (int, float)):
             _fail(f"{where}.tolerance must be a number")
+        if compare == "tolerance" and tolerance is None:
+            _fail(f"{where}.tolerance is required when compare is tolerance")
 
         cases.append(
             Case(

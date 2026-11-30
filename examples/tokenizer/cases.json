@@ -46,6 +46,51 @@
       "compare": "exact",
       "tags": ["mixed"],
       "note": "Hyphen is a separator; digits are kept."
+    },
+    {
+      "id": "tokenize-tabs-crlf",
+      "op": "tokenize",
+      "input": "Alpha\tBeta\r\nGamma",
+      "expected": ["alpha", "beta", "gamma"],
+      "compare": "exact",
+      "tags": ["whitespace", "crlf"],
+      "note": "Tabs and CRLF are separators."
+    },
+    {
+      "id": "tokenize-single-characters",
+      "op": "tokenize",
+      "input": "X y 7",
+      "expected": ["x", "y", "7"],
+      "compare": "exact",
+      "tags": ["edge"],
+      "note": "Single-letter and single-digit tokens are kept."
+    },
+    {
+      "id": "tokenize-german-sharp-s",
+      "op": "tokenize",
+      "input": "Straße",
+      "expected": ["straße"],
+      "compare": "exact",
+      "tags": ["unicode", "case"],
+      "note": "Unicode lowercase does not replace sharp s with ss."
+    },
+    {
+      "id": "tokenize-turkish-i",
+      "op": "tokenize",
+      "input": "I İ ı i",
+      "expected": ["i", "i", "ı", "i"],
+      "compare": "exact",
+      "tags": ["unicode", "case"],
+      "note": "Locale-independent lowercase; the combining dot is a separator."
+    },
+    {
+      "id": "tokenize-emoji-separators",
+      "op": "tokenize",
+      "input": "A😀B 👩‍💻 C",
+      "expected": ["a", "b", "c"],
+      "compare": "exact",
+      "tags": ["unicode", "emoji"],
+      "note": "Emoji and joiners are separators, not letter or number tokens."
     }
   ]
 }

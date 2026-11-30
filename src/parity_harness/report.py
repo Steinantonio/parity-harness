@@ -107,6 +107,9 @@ class Report:
     errors: list[str] = field(default_factory=list)
     error_code: str | None = None
     contract_source: str | None = None
+    contract_hash: str | None = None
+    cases_hash: str | None = None
+    worker_contract_versions: dict[str, int] = field(default_factory=dict)
 
     @property
     def ok(self) -> bool:
@@ -133,6 +136,9 @@ class Report:
         return {
             "contract": self.contract,
             "contractVersion": self.contract_version,
+            "contractHash": self.contract_hash,
+            "casesHash": self.cases_hash,
+            "workerContractVersions": dict(self.worker_contract_versions),
             "ok": self.ok,
             "exitCode": self.exit_code,
             "errorCode": self.error_code,
@@ -145,6 +151,16 @@ class Report:
 
     def render_text(self) -> str:
         lines = [f"contract: {self.contract} v{self.contract_version}"]
+        if self.contract_hash is not None:
+            lines.append(f"contractHash: {self.contract_hash}")
+        if self.cases_hash is not None:
+            lines.append(f"casesHash: {self.cases_hash}")
+        if self.worker_contract_versions:
+            versions = ", ".join(
+                f"{worker_id}=v{version}"
+                for worker_id, version in sorted(self.worker_contract_versions.items())
+            )
+            lines.append(f"workerContractVersions: {versions}")
         for comparison in self.comparisons:
             if comparison.status == "matched":
                 lines.append(f" OK  {comparison.case_id} [{comparison.worker_id}]")
@@ -186,6 +202,21 @@ class Report:
                 "skipped": str(skipped),
             },
         )
+        properties: dict[str, str] = {}
+        if self.contract_hash is not None:
+            properties["contractHash"] = self.contract_hash
+        if self.cases_hash is not None:
+            properties["casesHash"] = self.cases_hash
+        properties.update(
+            {
+                f"workerContractVersion.{worker_id}": str(version)
+                for worker_id, version in self.worker_contract_versions.items()
+            }
+        )
+        if properties:
+            properties_node = ET.SubElement(suite, "properties")
+            for name, value in sorted(properties.items()):
+                ET.SubElement(properties_node, "property", {"name": name, "value": value})
 
         for comparison in self.comparisons:
             testcase = ET.SubElement(
@@ -275,20 +306,31 @@ class Report:
                 }
             )
 
+        run: dict[str, Any] = {
+            "tool": {
+                "driver": {
+                    "name": "parity-harness",
+                    "version": __version__,
+                    "rules": list(_SARIF_RULES),
+                }
+            },
+            "results": results,
+        }
+        run_properties: dict[str, Any] = {}
+        if self.contract_hash is not None:
+            run_properties["contractHash"] = self.contract_hash
+        if self.cases_hash is not None:
+            run_properties["casesHash"] = self.cases_hash
+        if self.worker_contract_versions:
+            run_properties["workerContractVersions"] = dict(
+                self.worker_contract_versions
+            )
+        if run_properties:
+            run["properties"] = run_properties
+
         payload: dict[str, Any] = {
             "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
             "version": "2.1.0",
-            "runs": [
-                {
-                    "tool": {
-                        "driver": {
-                            "name": "parity-harness",
-                            "version": __version__,
-                            "rules": list(_SARIF_RULES),
-                        }
-                    },
-                    "results": results,
-                }
-            ],
+            "runs": [run],
         }
         return json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False)

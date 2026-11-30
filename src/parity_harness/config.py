@@ -10,6 +10,7 @@ from typing import Any, Mapping
 import yaml
 
 from parity_harness.errors import ErrorCode, ParityError
+from parity_harness.fingerprint import contract_fingerprint
 
 _ALLOWED_TOP = {"schemaVersion", "contract", "workers", "cases", "report", "gate"}
 _ALLOWED_CONTRACT = {"name", "version", "source"}
@@ -103,6 +104,7 @@ class Config:
     report: ReportConfig
     gate: GateConfig
     path: Path
+    contract_hash: str | None = None
 
 
 def load_config(path: str | Path) -> Config:
@@ -197,6 +199,13 @@ def load_config(path: str | Path) -> Config:
         _fail("gate.failOn must be a list of strings")
     gate = GateConfig(fail_on=tuple(fail_on))
 
+    contract_path = Path(contract.source)
+    if not contract_path.is_absolute():
+        contract_path = config_path.parent / contract_path
+    if not contract_path.is_file():
+        _fail(f"contract source not found: {contract_path}")
+    contract_hash = contract_fingerprint(contract_path)
+
     return Config(
         schema_version=1,
         contract=contract,
@@ -205,4 +214,5 @@ def load_config(path: str | Path) -> Config:
         report=report,
         gate=gate,
         path=config_path,
+        contract_hash=contract_hash,
     )

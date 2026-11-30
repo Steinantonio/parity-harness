@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
 
 permissions:
@@ -26,13 +26,23 @@ jobs:
         with:
           node-version: "22"
       - name: Install
-        run: pip install -e ".[dev]"
+        run: python -m pip install -e ".[dev]"
       - name: Tests
-        run: pytest
+        run: python -m pytest
+      - name: Validate JUnit and SARIF schemas
+        run: python -m pytest tests/test_report_schema.py -o addopts= -v
       - name: CLI smoke
         run: |
           parity --version
           parity doctor
+      - name: Demo bootstrap and end-to-end (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\scripts\demo.ps1
+      - name: Demo bootstrap and end-to-end (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: bash scripts/demo.sh
       - name: Python worker describe
         run: |
           echo '{"id":"1","op":"describe"}' | python examples/tokenizer/workers/python/worker.py

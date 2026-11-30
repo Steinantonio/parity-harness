@@ -5,7 +5,7 @@
 - **Requirements:** R-01…R-09, R-12, R-17…R-22
 - **ADRs:** 0001, 0002, 0003, 0004
 - **Contract impact:** defines the v0.1 config schema, worker protocol, case schema and exit codes
-- **Last updated:** 2026-11-24
+- **Last updated:** 2026-11-25
 
 ## 1. Problem
 
@@ -152,10 +152,13 @@ See [`docs/glossary.md`](../../docs/glossary.md). Key terms: **contract**, **wor
 ### AC-001-12 — Five-minute demo
 
 - **Given** a clean clone with Python 3.12 and Node 22 installed
-- **When** the user runs `./scripts/demo.ps1` or `./scripts/demo.sh`
+- **When** the user runs `.\scripts\demo.ps1` on Windows or `./scripts/demo.sh` on Linux
 - **Then** the demo runs ten cases against two workers, prints a green report and exits `0` in under five
   minutes
-- **And** no network access and no secret are required.
+- **And** the bootstrap creates or reuses a virtual environment and installs dependencies with explicit
+  fallbacks; a configured wheelhouse may be used for offline installation
+- **And** only dependency bootstrap may access the configured package index; the harness, workers and demo
+  commands use no network service and require no secret.
 
 ### AC-001-13 — Selftest proves the harness
 
@@ -241,3 +244,4 @@ All proposed answers below were approved by the owner on 2026-11-24. They are de
 | 2026-11-21 | Draft created | Initial documentation-first pass | pending |
 | 2026-11-22 | V1 robustness cut | Add selftest, library API, mask, exit 4; move `unordered-set` out; add AC-001-13…15 | pending |
 | 2026-11-24 | Approved; Q-01…Q-07 accepted | Owner decision; implementation can start | owner |
+| 2026-11-25 | Clarify AC-001-12 dependency bootstrap | Owner approved package-index access for initial dependency installation; demo execution remains offline | owner |

@@ -48,7 +48,7 @@ the meaningful payload matches. Use `json-subset` when extra fields are legitima
 **Use for:** structured answers where prose, trace ids or timestamps legitimately differ.
 
 **Semantics:** every key present in `expected` must be present and equal in the output. Extra keys in the
-output are ignored. Arrays are ordered unless `unordered: true`.
+output are ignored. Arrays are ordered; `unordered` is deferred to SPEC-002.
 
 ```json
 {
@@ -67,13 +67,15 @@ citation field passes. The comparator is for "these fields must match", not "the
 **Use for:** scores, metrics, any float where the contract allows last-bit differences.
 
 **Semantics:** numeric values compare within `tolerance` (absolute difference). Non-numeric values compare
-exactly. Nested structures are traversed; every numeric leaf is checked.
+exactly. Nested structures are traversed; every numeric leaf is checked. `path` selects a sub-value when the
+claim is about one field.
 
 ```json
 {
   "compare": "tolerance",
   "tolerance": 0.0001,
-  "expected": [0.8421, 0.7130]
+  "path": "metrics.score",
+  "expected": 0.8421
 }
 ```
 
@@ -121,7 +123,28 @@ the right code with a different message matches; a worker that returns the wrong
 
 **Mutant:** change the code. The suite must fail.
 
-## 7. Choosing a comparator
+## 7. `mask` — volatile fields
+
+**Use for:** fields that legitimately change between runs — latency, timestamps, trace ids, durations.
+
+**Semantics:** before any comparison, top-level keys listed in `mask` are removed from both the expectation
+and the output. The rest of the claim is unchanged. `mask` composes with `exact`, `json-subset` and
+`tolerance`; it is not a comparator of its own.
+
+```json
+{
+  "compare": "json-subset",
+  "mask": ["latencyMs", "traceId"],
+  "expected": {"grounded": true, "score": 0.84}
+}
+```
+
+**Blind spot:** a masked field is invisible, including when it is missing entirely. Mask only fields that
+are genuinely not part of the contract. Nested masking is not in V1.
+
+**Mutant:** change the unmasked payload while the masked field varies. The suite must still fail.
+
+## 8. Choosing a comparator
 
 | Output | Comparator | Why |
 |---|---|---|
@@ -132,10 +155,10 @@ the right code with a different message matches; a worker that returns the wrong
 | Capability list | `unordered-set` | Order is not the claim |
 | Error | `exact` on `error.code` | Messages are not contract |
 
-## 8. Rules
+## 9. Rules
 
 1. A case without `compare` uses `cases.defaultCompare`; if neither exists, it is a config error.
 2. An unknown comparator is a config error (exit `2`), never a silent pass.
 3. A comparator without a mutant fixture is not done.
 4. A comparator's blind spot is documented here before it is implemented.
-5. `--no-normalize` is the only way to disable NFC; it is explicit and reported.
+5. NFC normalization is always on in V1; `--no-normalize` is deferred.
