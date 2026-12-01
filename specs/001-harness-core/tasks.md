@@ -1,6 +1,6 @@
 # TASKS-001 — Harness core
 
-- **Status:** in progress (Phase 4 spec alignment implemented locally 2026-11-30; cross-OS CI run pending)
+- **Status:** in progress (Phase 4 done; verified on Linux and Windows in GitHub Actions run 46767512008 (2026-12-01, commit bdb727c); Phase 5 next)
 - **Owner:** conformance engineer
 - **Spec:** [`spec.md`](spec.md)
 - **Plan:** [`plan.md`](plan.md)
@@ -146,11 +146,10 @@ expected`; `scripts/demo.ps1` exit 0. The cross-OS CI run is pending the owner's
 | T-109 | Stdout reader failure is reported as `E_PROTOCOL` for the request, never as a timeout | [x] | AC-001-11; `tests/test_supervisor.py::test_stdout_reader_failure_fails_the_request_by_name` |
 | T-110 | `parity explain` prints the comparator's blind spot (comparator, path, mask) | [x] | AC-001-05; `tests/test_explain.py::test_explain_shows_the_blind_spot`, `test_explain_blind_spot_names_masked_keys`, `test_render_case_shows_tolerance_and_mask` |
 | T-111 | `parity doctor --config` validates config and cases, checks each worker executable without spawning it; console-encoding line is informational | [x] | AC-001-12, AC-001-10; `tests/test_cli.py::test_doctor_with_valid_config_checks_workers`, `test_doctor_names_a_missing_executable`, `test_doctor_reports_bad_config_as_fail`, `test_doctor_console_encoding_is_informational` |
-| T-112 | Cross-OS byte-identical JSON report: CI uploads each OS's report; `cross-os-report` job runs `cmp` | [~] | AC-001-10; `.github/workflows/ci.yml`. Not yet run (pending the owner's push) |
-| T-113 | Demo passes `--yes` and still runs ten cases, selftest and the mutant green | [x] | AC-001-12; `scripts/demo.ps1` exit 0 (Windows). `demo.sh` on Linux not run |
+| T-112 | Cross-OS byte-identical JSON report: CI uploads each OS's report; `cross-os-report` job runs `cmp` | [x] | AC-001-10; `.github/workflows/ci.yml`; `cmp` green in GitHub Actions run 46767512008 (2026-12-01, commit bdb727c) |
+| T-113 | Demo passes `--yes` and still runs ten cases, selftest and the mutant green | [x] | AC-001-12; `scripts/demo.ps1` exit 0 (Windows); `demo.sh` and `demo.ps1` green in GitHub Actions run 46767512008 (2026-12-01, commit bdb727c) |
 
-Open gaps not claimed done: AC-001-10 cross-OS CI run (T-112); AC-001-08 `taskkill` fallback; Linux behaviour of
-the executable resolver (T-101) until the next CI run; T-051, T-052, T-053, T-064, T-065, T-068, T-069, T-070.
+Open gaps not claimed done: AC-001-08 `taskkill` fallback; T-051, T-052, T-053, T-064, T-065, T-068, T-069, T-070.
 
 ## Phase P4 — Out of scope for SPEC-001
 

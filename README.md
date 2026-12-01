@@ -109,8 +109,8 @@ for confirmation. Without one they exit `2` (`E_CONFIG`) unless `--yes` is given
 
 The only worker examples shipped and locally end-to-end tested are Python and Node. The NDJSON protocol is
 language-agnostic by design, but .NET, Go, Rust and other worker implementations are not yet claimed as
-validated. The Windows demo was run locally. The Phase 4 changes (executable resolution on Linux, and the
-cross-OS report comparison in CI) need the next GitHub Actions run.
+validated. The demo runs green in GitHub Actions on ubuntu-latest and windows-latest, and CI requires the JSON
+report from both to be byte-identical.
 
 To start your own project instead of the example:
 

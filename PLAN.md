@@ -62,8 +62,9 @@ State after Phase 4 (2026-11-30), Windows 10.0.19045, Python 3.12.10:
 - Open question for the owner: `specs/README.md` says a behaviour change after approval is a new spec, not an
   edit; Phase 4 amended SPEC-001 in place (change log + ADR amendments) because the owner approved the
   decisions on 2026-11-29 and SPEC-001 is not yet `implemented`.
-- Not verified: the cross-OS byte-identity job (`cross-os-report`, first run waits for the owner's push), Linux behaviour
-  of the executable resolver and the Linux demo on this code. Windows-only evidence until then.
+- Verified in GitHub Actions run 46767512008 (2026-12-01, commit bdb727c): 311 tests on ubuntu-latest and windows-latest, selftest 7/7, demo green on both, the
+  executable resolver finds `.venv/bin/python` and the hosted `node` on Linux, and the `cross-os-report` job
+  confirms the two JSON reports are byte-identical. Not verified: the Windows `taskkill` fallback.
 
 # Phase 2 (done) — supervisor and robustness
 
