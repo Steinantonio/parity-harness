@@ -9,7 +9,7 @@ import pytest
 
 from parity_harness.cases import Case
 from parity_harness.config import WorkerConfig
-from parity_harness.errors import ErrorCode, ParityError
+from parity_harness.errors import ErrorCode, ParityError, WorkerErrorReply
 from parity_harness import supervisor
 from parity_harness.supervisor import ProcessWorker
 
@@ -378,3 +378,97 @@ def test_restart_with_changed_name_is_protocol_error(tmp_path: Path) -> None:
         assert "description changed" in str(exc.value)
     finally:
         worker.close()
+
+
+def test_ok_false_reply_is_a_typed_worker_error_reply(tmp_path: Path) -> None:
+    worker = mode_worker(tmp_path, "worker_error")
+    try:
+        worker.describe()
+        with pytest.raises(WorkerErrorReply) as exc:
+            worker.run(sample_case())
+    finally:
+        worker.close()
+    assert exc.value.code == ErrorCode.WORKER
+    assert exc.value.reply_code == "E_X"
+    assert exc.value.reply_message == "nope"
+    assert "failed: E_X: nope" in str(exc.value)
+
+
+def _fake_executable(directory: Path, name: str) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / (name + (".exe" if os.name == "nt" else ""))
+    path.write_bytes(b"")
+    path.chmod(0o755)
+    return path
+
+
+def test_resolve_executable_uses_worker_path_not_the_harness_cwd(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    planted_dir = tmp_path / "harness_cwd"
+    _fake_executable(planted_dir, "tool")
+    real = _fake_executable(tmp_path / "bin", "tool")
+    monkeypatch.chdir(planted_dir)
+    env = {"PATH": str(tmp_path / "bin"), "PATHEXT": ".EXE"}
+    assert supervisor.resolve_executable("tool", tmp_path, env) == real
+    assert supervisor.resolve_executable("tool", tmp_path, {"PATH": "", "PATHEXT": ".EXE"}) is None
+
+
+def test_resolve_executable_with_separator_is_relative_to_worker_cwd(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    worker_cwd = tmp_path / "w"
+    inside = _fake_executable(worker_cwd / "bin", "tool")
+    monkeypatch.chdir(tmp_path)
+    env = {"PATH": "", "PATHEXT": ".EXE"}
+    assert supervisor.resolve_executable("bin/tool", worker_cwd, env) == inside
+    assert supervisor.resolve_executable("bin/tool", tmp_path, env) is None
+
+
+def test_spawn_does_not_run_a_planted_executable_from_the_harness_cwd(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _fake_executable(tmp_path, "parity-planted-tool")
+    monkeypatch.chdir(tmp_path)
+    config = WorkerConfig(id="p", command=("parity-planted-tool",), timeout=2)
+    worker = ProcessWorker(config, base_dir=FIXTURES)
+    try:
+        with pytest.raises(ParityError) as exc:
+            worker.describe()
+    finally:
+        worker.close()
+    assert exc.value.code == ErrorCode.WORKER
+    assert "command not found" in str(exc.value)
+
+
+class _ExplodingStream:
+    def readline(self, _limit: int = -1) -> bytes:
+        raise RuntimeError("boom")
+
+
+def test_stdout_reader_failure_fails_the_request_by_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = supervisor._read_stdout
+    monkeypatch.setattr(
+        supervisor,
+        "_read_stdout",
+        lambda _stream, responses, max_payload=None: original(
+            _ExplodingStream(), responses, max_payload  # type: ignore[arg-type]
+        ),
+    )
+    worker = mode_worker(tmp_path, "ok")
+    try:
+        with pytest.raises(ParityError) as exc:
+            worker.describe()
+    finally:
+        worker.close()
+    assert exc.value.code == ErrorCode.PROTOCOL
+    assert "stdout reader failed: RuntimeError: boom" in str(exc.value)
+
+
+def test_max_payload_above_the_cap_is_rejected() -> None:
+    config = WorkerConfig(id="p", command=("x",), timeout=1)
+    with pytest.raises(ParityError) as exc:
+        ProcessWorker(config, max_payload=supervisor.MAX_PAYLOAD_CAP + 1)
+    assert exc.value.code == ErrorCode.CONFIG

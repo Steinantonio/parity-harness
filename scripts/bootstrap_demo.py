@@ -335,10 +335,10 @@ def _run_demo(python: Path, node: Path) -> None:
     _run([*cli, "selftest"], env=env)
 
     print("\n== Ten cases against Python and Node ==")
-    _run([*cli, "run", "--config", config], env=env)
+    _run([*cli, "run", "--config", config, "--yes"], env=env)
 
     print("\n== Deliberate mutation must be detected ==")
-    _run([*cli, "mutant", "--config", config], env=env)
+    _run([*cli, "mutant", "--config", config, "--yes"], env=env)
 
     print("\n== Machine-readable report formats ==")
     with tempfile.TemporaryDirectory(prefix="parity-demo-reports-") as output:
@@ -356,6 +356,7 @@ def _run_demo(python: Path, node: Path) -> None:
                 "sarif",
                 "--output-dir",
                 output,
+                "--yes",
             ],
             env=env,
         )

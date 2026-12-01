@@ -24,7 +24,6 @@ from parity_harness.config import (
     CasesConfig,
     Config,
     ContractConfig,
-    GateConfig,
     ReportConfig,
     WorkerConfig,
 )
@@ -183,7 +182,6 @@ def _make_config(directory: Path, workers: tuple[WorkerConfig, ...]) -> Config:
         workers=workers,
         cases=CasesConfig(file="cases.json"),
         report=ReportConfig(),
-        gate=GateConfig(),
         path=directory,
     )
 

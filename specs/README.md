@@ -59,3 +59,4 @@ brief → constitution → spec → plan → tasks → red test → implementati
 | Date | Change | Reason | Approver |
 |---|---|---|---|
 | 2026-11-21 | SPEC-001 created as draft | Initial documentation-first pass | pending |
+| 2026-11-30 | SPEC-001 amended (Phase 4): Q-02, Q-07; `--lenient-stdout` and `gate.failOn` removed; error-case and `path` on `exact` rules | Align spec with the implementation; owner decisions of 2026-11-29 | owner |

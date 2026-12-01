@@ -189,10 +189,16 @@ def _tolerance_difference(
 
 def compare_exact(case: Case, actual: Any) -> Difference | None:
     expected = _normalize(_without_mask(case.expected, case.mask))
-    got = _normalize(_without_mask(actual, case.mask))
+    got = _normalize(actual)
+    if case.path:
+        try:
+            got = _extract_path(got, case.path)
+        except _PathNotFound:
+            return _not_found(case, expected)
+    got = _without_mask(got, case.mask)
     if _strict_equal(expected, got):
         return None
-    return Difference(case.id, "value", expected, got)
+    return Difference(case.id, case.path or "value", expected, got)
 
 
 def compare_ids(case: Case, actual: Any) -> Difference | None:
@@ -220,12 +226,13 @@ def compare_tolerance(case: Case, actual: Any) -> Difference | None:
     if case.tolerance is None:
         raise ValueError("tolerance comparator requires case.tolerance")
     expected = _normalize(_without_mask(case.expected, case.mask))
-    got = _normalize(_without_mask(actual, case.mask))
+    got = _normalize(actual)
     if case.path:
         try:
             got = _extract_path(got, case.path)
         except _PathNotFound:
             return _not_found(case, expected)
+    got = _without_mask(got, case.mask)
     difference = _tolerance_difference(expected, got, case.tolerance, "")
     if difference is None:
         return None

@@ -70,3 +70,16 @@ stateless; the second is realistic but heavy for a first version.
 - `docs/glossary.md` defines `worker`, `describe`, `run`, `protocol error`.
 - AC-001-11 is the acceptance criterion for ordering and framing.
 - SPEC-002 adds the `http` and `mcp` adapters without changing the core.
+
+## Amendment (2026-11-30) — no stdout escape hatch; trust boundary
+
+- The "Bad" bullet on stdout discipline is amended: `--lenient-stdout` is removed from V1 (owner decision of
+  2026-11-29). Stdout is protocol-only, and a stray write is a protocol error (`E_PROTOCOL`, exit `2`). Decision 2
+  above is unchanged.
+- A worker is a process started from a config command. Before any spawn, `run`, `gate` and `mutant` print each
+  worker id, argv, cwd and resolved executable, and require an interactive confirmation or `--yes` (constitution
+  art. 10; `specs/001-harness-core/spec.md` §6). This does not change the protocol.
+- The stdout line cap is no longer only a constant: `--max-payload` (bytes, default 16 MiB, at most 1 GiB) on
+  `run`, `gate` and `mutant`. A stdout reader failure is reported as `E_PROTOCOL` for the request, never as a
+  timeout.
+- Evidence: `docs/evidence/AC-001-11.md` (Phase 2) and `docs/evidence/AC-001-15.md` (2026-11-30).

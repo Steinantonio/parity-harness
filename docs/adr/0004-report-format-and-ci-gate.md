@@ -30,7 +30,7 @@ That is enough for a demo and not enough for a product.
 
 4. **The report model is format-independent.** Reporters render the same model; they never compare.
 5. **No wall-clock timestamp in JSON by default.** Determinism (AC-001-09) matters more than a timestamp;
-   `--timestamp` adds one explicitly.
+   `--timestamp` adds one explicitly. Amended 2026-11-30: `--timestamp` is deferred and not in V1.
 6. **SARIF rule ids are case ids.** A case is a rule; a worker is a location. This makes a divergence
    appear as a code-scanning finding on the worker's file.
 7. **JUnit uses one test case per case × worker.** A divergence is a `<failure>` with the case id and the
@@ -67,6 +67,24 @@ That is enough for a demo and not enough for a product.
   Action and native annotations.
 - `docs/comparators.md` and the report docs share the same field names.
 - A future `parity report --from report.json` can re-render without re-running.
+
+## Amendment (2026-11-30) — SARIF locations, config output, cross-OS diff
+
+- Decision 6 is amended. The SARIF rule id is still the case id. Each divergence result carries a physical
+  location (the cases file and the line of the case `id`) and the worker as a logical location. Example from a
+  real run (throwaway project): `"logicalLocations": [{"kind": "module", "name": "a"}]` with
+  `"artifactLocation": {"uri": "cases.json"}` and `"region": {"startLine": 1}`. The SARIF uri is the cases file
+  relative to the invocation directory, percent-encoded (run from the repository root for code scanning), or a
+  `file:` URI when it lies outside that directory. The worker-to-file mapping in the Consequences above is not
+  used. Orchestrator choice, stated to the owner; validated against the official SARIF 2.1.0 schema.
+- Decision 5: `--timestamp` is deferred (not V1).
+- `report.formats` and `report.output` in `parity.yaml` apply only when neither `--report` nor `--output-dir` is
+  given; `output` resolves relative to the config file. An effective multi-format plan without an output
+  directory is `E_CONFIG` (exit `2`) before any worker starts.
+- The exit-code table is unchanged.
+- CI: the workflow uploads the JSON report from each OS, and the `cross-os-report` job requires the two to be
+  byte-identical (AC-001-10). This job has not run yet; the first run waits for the owner's push.
+- Evidence: `docs/evidence/AC-001-06.md`, `docs/evidence/AC-001-10.md` (2026-11-30).
 
 ## Amendment (2026-11-22) — exit `4` and the V1 cut
 

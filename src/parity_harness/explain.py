@@ -20,6 +20,36 @@ def find_case(cases: Sequence[Case], case_id: str) -> Case:
     )
 
 
+_BLIND_SPOTS = {
+    "ids": "everything not at `path` is ignored",
+    "exact": (
+        "extra fields break it; numbers compare by value (1 == 1.0); "
+        "booleans never equal numbers; use json-subset when extra fields are legitimate"
+    ),
+    "json-subset": "extra data in the output is invisible",
+    "tolerance": "a change smaller than the tolerance slips through",
+    "none": "only checks that the worker answered without error",
+}
+_ERROR_BLIND_SPOT = (
+    "only error.code is compared; the message never is; "
+    "mutations do not apply to error replies"
+)
+
+
+def blind_spot(case: Case) -> str | None:
+    if case.expects_error:
+        return _ERROR_BLIND_SPOT
+    parts = []
+    base = _BLIND_SPOTS.get(case.compare)
+    if base:
+        parts.append(base)
+    if case.path and case.compare != "ids":
+        parts.append(f"only the value at `{case.path}` is compared")
+    if case.mask:
+        parts.append(f"masked keys {', '.join(case.mask)} are not compared")
+    return "; ".join(parts) if parts else None
+
+
 def render_case(case: Case) -> str:
     lines = [
         f"case: {case.id}",
@@ -33,6 +63,9 @@ def render_case(case: Case) -> str:
         lines.append(f"tolerance: {case.tolerance}")
     if case.mask:
         lines.append(f"mask: {', '.join(case.mask)}")
+    spot = blind_spot(case)
+    if spot:
+        lines.append(f"blind spot: {spot}")
     lines.append(f"source: {case.source}")
     if case.reviewed_by:
         lines.append(f"reviewedBy: {case.reviewed_by}")

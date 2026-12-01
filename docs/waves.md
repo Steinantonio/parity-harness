@@ -110,7 +110,7 @@ out-of-scope list, and evidence that proves the exit.
 **In scope**
 
 - JUnit XML and SARIF reports, validated against their schemas.
-- `--non-interactive`, `--no-color`, `--quiet`, `--output-dir`.
+- `--yes` and `--output-dir` (`--non-interactive`, `--no-color` and `--quiet` deferred; see `docs/robustness.md` §5).
 - Exit code `4` for internal harness errors.
 - CI matrix: Windows and Linux, Python 3.12 and Node 22.
 - Repeated-run job: two runs, byte-identical JSON.

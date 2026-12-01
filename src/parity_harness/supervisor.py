@@ -21,15 +21,17 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass
+from collections.abc import Mapping
 from pathlib import Path
 from types import TracebackType
 from typing import IO, Any, Protocol
 
 from parity_harness.cases import Case, has_unencodable_text, reject_non_finite_float
 from parity_harness.config import WorkerConfig
-from parity_harness.errors import ErrorCode, ParityError
+from parity_harness.errors import ErrorCode, ParityError, WorkerErrorReply
 
 MAX_LINE_BYTES = 16 * 1024 * 1024
+MAX_PAYLOAD_CAP = 1024 * 1024 * 1024
 MAX_RESTARTS = 3
 STDERR_CHUNK_BYTES = 8 * 1024
 STDERR_ENTRY_CHARS = 500
@@ -37,6 +39,7 @@ STDERR_ENTRY_CHARS = 500
 _LINE = "line"
 _OVERSIZE = "oversize"
 _EOF = "eof"
+_FATAL = "fatal"
 
 _ANSI = re.compile(
     r"\x1b\[[0-?]*[ -/]*[@-~]"  # CSI
@@ -153,18 +156,76 @@ if os.name == "nt":
                 self._handle = None
 
 
-def _read_stdout(stream: IO[bytes], responses: queue.Queue[tuple[str, bytes]]) -> None:
+def effective_env(overrides: Mapping[str, str]) -> dict[str, str]:
+    """The worker environment: the harness environment updated with the worker overrides."""
+    env = dict(os.environ)
+    if os.name == "nt":  # variable names are case-insensitive there
+        lowered = {key.lower() for key in overrides}
+        env = {key: value for key, value in env.items() if key.lower() not in lowered}
+    env.update(overrides)
+    return env
+
+
+def _candidates(path: Path, env: Mapping[str, str]) -> list[Path]:
+    if os.name != "nt":
+        return [path]
+    pathext = next((v for k, v in env.items() if k.upper() == "PATHEXT"), None)
+    extensions = [e for e in (pathext or ".COM;.EXE;.BAT;.CMD").split(";") if e]
+    if path.suffix.lower() in {e.lower() for e in extensions}:
+        return [path]
+    return [path, *(path.with_name(path.name + e) for e in extensions)]
+
+
+def _is_executable(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    return os.name == "nt" or os.access(path, os.X_OK)
+
+
+def resolve_executable(command0: str, cwd: Path, env: Mapping[str, str]) -> Path | None:
+    """Resolve argv[0] the way the worker will run it, or None when it does not exist.
+
+    A name containing a separator is relative to the worker cwd. A bare name is looked
+    up on the worker's effective PATH only: never in the harness cwd, which Windows
+    CreateProcess would otherwise search first.
+    """
+    base = cwd.resolve()
+    if "/" in command0 or (os.name == "nt" and "\\" in command0):
+        direct = Path(command0)
+        direct = direct if direct.is_absolute() else base / direct
+        return next((c for c in _candidates(direct, env) if _is_executable(c)), None)
+    path_value = next((v for k, v in env.items() if k.upper() == "PATH"), "")
+    for entry in path_value.split(os.pathsep):
+        if not entry:
+            continue
+        directory = Path(entry)
+        directory = directory if directory.is_absolute() else base / directory
+        for candidate in _candidates(directory / command0, env):
+            if _is_executable(candidate):
+                return candidate
+    return None
+
+
+def _read_stdout(
+    stream: IO[bytes],
+    responses: queue.Queue[tuple[str, bytes]],
+    max_payload: int | None = None,
+) -> None:
+    limit = MAX_LINE_BYTES if max_payload is None else max_payload
     try:
         while True:
-            line = stream.readline(MAX_LINE_BYTES + 1)
+            line = stream.readline(limit + 1)
             if not line:
                 break
-            if len(line) > MAX_LINE_BYTES:
+            if len(line) > limit:
                 responses.put((_OVERSIZE, b""))
                 return
             responses.put((_LINE, line))
     except (OSError, ValueError):
         pass
+    except Exception as exc:  # never die silently: the request must fail by name
+        responses.put((_FATAL, f"{type(exc).__name__}: {exc}".encode("utf-8", "replace")))
+        return
     responses.put((_EOF, b""))
 
 
@@ -206,8 +267,19 @@ class _FatalGuard:
 class ProcessWorker:
     """Spawn a worker and speak NDJSON over stdio."""
 
-    def __init__(self, config: WorkerConfig, base_dir: Path | None = None) -> None:
+    def __init__(
+        self,
+        config: WorkerConfig,
+        base_dir: Path | None = None,
+        max_payload: int | None = None,
+    ) -> None:
+        if max_payload is not None and not 0 < max_payload <= MAX_PAYLOAD_CAP:
+            raise ParityError(
+                ErrorCode.CONFIG,
+                f"max payload must be between 1 and {MAX_PAYLOAD_CAP} bytes",
+            )
         self.config = config
+        self._max_payload = max_payload
         self.id = config.id
         self._base_dir = base_dir or Path.cwd()
         self._process: subprocess.Popen[bytes] | None = None
@@ -236,8 +308,14 @@ class ProcessWorker:
                 f"worker {self.id} cwd not found: {cwd}",
                 hint="check the cwd in parity.yaml",
             )
-        env = dict(os.environ)
-        env.update(self.config.env)
+        env = effective_env(self.config.env)
+        executable = resolve_executable(self.config.command[0], cwd, env)
+        if executable is None:
+            raise ParityError(
+                ErrorCode.WORKER,
+                f"worker {self.id} command not found: {self.config.command[0]}",
+                hint="check the command in parity.yaml",
+            )
         env.setdefault("PYTHONIOENCODING", "utf-8")
         env.setdefault("PYTHONUTF8", "1")
 
@@ -250,7 +328,7 @@ class ProcessWorker:
 
         try:
             process = subprocess.Popen(
-                list(self.config.command),
+                [str(executable), *self.config.command[1:]],
                 cwd=str(cwd),
                 env=env,
                 stdin=subprocess.PIPE,
@@ -279,7 +357,7 @@ class ProcessWorker:
         self._last_request_id = None
         assert process.stdout is not None and process.stderr is not None
         self._threads = (
-            threading.Thread(target=_read_stdout, args=(process.stdout, self._responses), daemon=True),
+            threading.Thread(target=_read_stdout, args=(process.stdout, self._responses, self._max_payload), daemon=True),
             threading.Thread(
                 target=_read_stderr,
                 args=(process.stderr, self._stderr_tail, self._stderr_lock),
@@ -447,6 +525,9 @@ class ProcessWorker:
                 pending.append(self._responses.get_nowait())
             except queue.Empty:
                 break
+        for kind, data in pending:
+            if kind == _FATAL:
+                raise self._protocol_error(f"stdout reader failed: {data.decode('utf-8', 'replace')}")
         if any(kind != _EOF for kind, _ in pending):
             previous = self._last_request_id
             when = f"after the response to request {previous}" if previous else "before the first request"
@@ -508,8 +589,10 @@ class ProcessWorker:
                 f"worker {self.id} exited before responding (code {code})",
                 hint=self._stderr_hint(),
             )
+        if kind == _FATAL:
+            raise self._protocol_error(f"stdout reader failed: {data.decode('utf-8', 'replace')}")
         if kind == _OVERSIZE:
-            raise self._protocol_error(f"wrote a line longer than {MAX_LINE_BYTES} bytes")
+            raise self._protocol_error(f"wrote a line longer than {self._max_payload or MAX_LINE_BYTES} bytes")
 
         try:
             text = data.decode("utf-8")
@@ -602,11 +685,16 @@ class ProcessWorker:
                 }
             )
         if not response["ok"]:
-            raise ParityError(
+            reply_code = response["error"]["code"]
+            reply_message = response["error"].get("message")
+            shown = reply_message if isinstance(reply_message, str) else "unknown"
+            raise WorkerErrorReply(
                 ErrorCode.WORKER,
-                f"worker {self.id} case {case.id} failed: {response['error'].get('message', 'unknown')}",
+                f"worker {self.id} case {case.id} failed: {reply_code}: {shown}",
                 case_id=case.id,
                 worker_id=self.id,
+                reply_code=reply_code,
+                reply_message=reply_message if isinstance(reply_message, str) else None,
             )
         if "output" not in response:
             error = ParityError(

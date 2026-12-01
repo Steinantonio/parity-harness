@@ -30,7 +30,7 @@ These are not features. They are conditions the CLI must never violate.
 | I-04 | Same input → same report, same order | Reproducibility | two runs + diff |
 | I-05 | Never hide a skip or waiver; label it | Trust | report status |
 | I-06 | Never require network, account or key | Onboarding and security | offline CI |
-| I-07 | Never run a worker without printing the command (or `--yes`) | Security | untrusted config |
+| I-07 | Never run a worker without printing the command (or `--yes`) | Security | `tests/test_cli.py::test_no_yes_and_no_tty_refuses_without_starting_workers`, `test_yes_prints_commands_to_stderr_and_keeps_stdout_json`, `test_interactive_decline_exits_two`, `test_approval_list_shows_executable_and_sorted_env` (2026-11-30) |
 | I-08 | Never treat a harness bug as a divergence | Diagnosis | exit `4` vs `1` |
 | I-09 | Never compare floats without explicit tolerance or ordering | False positive | property test |
 | I-10 | Never merge a comparator without a mutant test | False green | mutation score |
@@ -66,7 +66,7 @@ two runs.
 | Version gate | correct diagnosis | pipeline | **Strengthen** | gate before any case; exit `3`; version in report |
 | Mutant | anti-false-green | self-proof | **Expand** | `selftest` + mutation score; mutant in CI |
 | Five-minute path | adoption | pipeline-first, library | **Reframe** | 5 min local + CI snippet + library example |
-| **New: Pipeline contract** | — | exit codes, JUnit/SARIF, no prompt | **Add** | `0/1/2/3/4`; `--non-interactive`; `--output-dir` |
+| **New: Pipeline contract** | — | exit codes, JUnit/SARIF, no prompt | **Add** | `0/1/2/3/4`; `--yes` (replaces `--non-interactive`); `--output-dir` |
 | **New: Self-proof** | — | trust | **Add** | `parity selftest`; mutation ≥ 80%; zero flaky |
 | **New: Hybrid API** | — | library | **Add** | `run()` returns `Report`; CLI is an adapter |
 | **New: Trust boundary** | — | security | **Add** | print command; `--yes`; no auto-run in fork PRs |
@@ -76,15 +76,18 @@ two runs.
 | Command | Role | Robustness built in |
 |---|---|---|
 | `parity init` | scaffold | template runs on the first try |
-| `parity run` | execute | fail fast, `--all`, `--case`, `--worker`, `--tag` |
-| `parity gate` | version | exit `3` before cases |
-| `parity mutant` | anti-false-green | declared, reproducible mutation |
-| `parity doctor` | environment | UTF-8, locale, runtimes, paths |
-| `parity selftest` | self-proof | pass/fail/mutant/timeout/protocol/version fixtures |
-| `parity explain` | diagnosis | comparator, blind spot, example |
+| `parity run` | execute | fail fast (the current case finishes on every worker), `--all`, `--report`, `--output-dir`, `--yes`, `--max-payload`; trust prompt or refusal before any spawn |
+| `parity gate` | version | exit `3` before cases; `--yes`, `--max-payload` |
+| `parity mutant` | anti-false-green | declared, reproducible mutation (`--case`, `--worker`, `--mutation`); `--yes`, `--max-payload` |
+| `parity doctor` | environment | UTF-8 (console-encoding line), runtimes, PyYAML; `--config` also validates config, cases and that each worker executable resolves, without spawning it |
+| `parity selftest` | self-proof | pass/fail/mutant/timeout/protocol/version fixtures; exempt from the trust prompt |
+| `parity explain` | diagnosis | comparator and blind spot (`--config`) |
 
-V1 flags: `--config`, `--report`, `--output-dir`, `--non-interactive`, `--no-color`, `--quiet`,
-`--timeout`, `--max-payload`, `--strict`, `--yes`, `--version`.
+Flags in the parser (2026-11-30): `--config`, `--all`, `--report` (repeatable), `--output-dir`, `--yes`,
+`--max-payload`, `--case`, `--worker`, `--mutation`, `--version`. `--timeout` is not a flag: timeouts are set per
+worker in `parity.yaml`. Deferred, not V1 (T-066): `--non-interactive`, `--no-color`, `--quiet`, `--strict`,
+`--timestamp`. Without an interactive terminal, `run`, `gate` and `mutant` refuse without `--yes`, which covers
+the CI case that `--non-interactive` was meant for.
 
 ## 6. Error taxonomy and exit codes
 
@@ -176,7 +179,7 @@ The detailed plan is in [`docs/waves.md`](waves.md).
 5. Implement strict validation: unknown key, unknown comparator, missing `expected`.
 6. Implement the four comparators, `mask` and `explain`, each with a mutant fixture.
 7. Implement the deterministic report with contract/case hashes and worker versions.
-8. Implement JUnit/SARIF and `--non-interactive`, validated in CI.
+8. Implement JUnit/SARIF and the `--yes` trust boundary (replaces `--non-interactive`), validated in CI.
 9. Expose the library API (`run()` → `Report`) and make the CLI use it.
 10. Add mutation score, zero-flaky and Windows/Linux matrix to CI.
 

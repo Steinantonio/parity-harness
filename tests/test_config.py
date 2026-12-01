@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from parity_harness.config import load_config
-from parity_harness.errors import ParityError
+from parity_harness.errors import ErrorCode, ParityError
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples" / "tokenizer" / "parity.yaml"
@@ -107,7 +107,6 @@ BAD_CONFIGS = {
     "command-part-int": _BASE_CONFIG.replace("[python, worker.py]", "[python, 3]"),
     "formats-list-item": _BASE_CONFIG + "report:\n  formats: [[text]]\n",
     "output-list": _BASE_CONFIG + "report:\n  output: [x]\n",
-    "fail-on-list-item": _BASE_CONFIG + "gate:\n  failOn: [[x]]\n",
 }
 
 
@@ -130,7 +129,7 @@ def test_cli_bad_value_types_exit_two_without_traceback(
     from parity_harness.cli import main
 
     path = _write_config(tmp_path, BAD_CONFIGS[name])
-    assert main(["run", "--config", str(path)]) == 2
+    assert main(["run", "--config", str(path), "--yes"]) == 2
     assert "Traceback" not in capsys.readouterr().err
 
 
@@ -177,3 +176,17 @@ def test_deeply_nested_config_is_config_error(tmp_path: Path) -> None:
     with pytest.raises(ParityError) as exc:
         load_config(path)
     assert exc.value.code.value == "E_CONFIG"
+
+
+def test_gate_key_is_rejected_as_unknown(tmp_path: Path) -> None:
+    path = _write_config(tmp_path, _BASE_CONFIG + "gate:\n  failOn: [divergence]\n")
+    with pytest.raises(ParityError) as exc:
+        load_config(path)
+    assert exc.value.code == ErrorCode.CONFIG
+    assert "unknown key" in str(exc.value)
+    assert "gate" in str(exc.value)
+
+
+def test_example_config_has_no_gate_key() -> None:
+    assert "gate" not in Path("examples/tokenizer/parity.yaml").read_text(encoding="utf-8")
+    load_config("examples/tokenizer/parity.yaml")

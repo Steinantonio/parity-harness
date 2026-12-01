@@ -10,8 +10,8 @@ comparator, its blind spot and the mutant that proves it can fail.
 **Semantics:** extract a list of identifiers from the output with `path`, compare the lists element by
 element, in order. The identifier is a string; the harness does not parse it. A `path` segment missing from
 the output is a divergence: the field is `<path> (path not found)` and the actual value is `null`, even when
-the expectation is `null`. A present `null` still matches `null`. `path` is accepted only with `ids` and
-`tolerance`.
+the expectation is `null`. A present `null` still matches `null`. `path` is accepted with `ids`, `exact` and
+`tolerance` (amended 2026-11-30; `exact` was `ids` and `tolerance` only).
 
 ```json
 {
@@ -34,7 +34,8 @@ position.
 **Semantics:** deep equality after NFC normalization. Arrays are ordered. Object key order is irrelevant.
 Numbers compare by value, not by textual formatting (`1` equals `1.0`). Types are strict: a boolean never
 equals a number, so `true` does not match `1`. `NaN` never matches, not even `NaN`. `mask` is accepted with
-`exact`, `json-subset` and `tolerance`.
+`exact`, `json-subset` and `tolerance`. With `path` (amended 2026-11-30), the value at `path` is extracted first and
+`mask` applies to that extracted value. `json-subset` still rejects `path`.
 
 ```json
 {
@@ -117,9 +118,7 @@ matter, use `multiset` (v0.3) or `ids` with a stable order.
 **Semantics:** compare `error.code` only. The message is for humans and may change. A worker that returns
 the right code with a different message matches; a worker that returns the wrong code diverges.
 
-> **Status: planned, not yet supported.** The example below is rejected in Phase 1: `path` is accepted only
-> with `ids` and `tolerance`, so `compare: exact` with `path` is a config error (exit `2`). Error-code
-> comparison is planned for a later phase (owner-approved). Until then, this section is not a V1 guarantee.
+> **Status: implemented (2026-11-30).** Owner-approved 2026-11-29; see ADR-0003 amendment (2026-11-30).
 
 ```json
 {
@@ -129,16 +128,29 @@ the right code with a different message matches; a worker that returns the wrong
 }
 ```
 
-**Blind spot:** a wrong message is invisible. That is intentional: messages are not contract.
+- A case with `compare: exact` and `path: error.code` expects a typed worker error (`ok: false`). Its
+  `error.code` is compared; `error.message` is never compared.
+- A worker that answers `ok: true` for such a case diverges. The `actual` value is the worker's output.
+- For any other case, a worker `ok: false` reply is a worker error (`E_WORKER`, exit `2`).
+- Observed with a throwaway project (`parity run --yes`, 2026-11-30): code `INVALID_ARGUMENT` with message
+  `"any text"` gives ` OK  e1 [a]`, exit `0`; code `NOT_FOUND` gives
+  ` FAIL e1 [a] error.code: expected='INVALID_ARGUMENT' actual='NOT_FOUND'`, exit `1`; an `ok: true` reply gives
+  ` FAIL e1 [a] error.code (worker returned a result instead of an error): expected='INVALID_ARGUMENT' actual=...`,
+  exit `1`.
 
-**Mutant:** change the code. The suite must fail.
+**Blind spot:** a wrong message is invisible. That is intentional: messages are not contract. An `ok: true` reply
+is reported as a divergence on `error.code`, and its full output appears as `actual`.
+
+**Mutant:** no mutant fixture for this path yet. `parity mutant` does not apply its mutations to error replies,
+so the suite cannot prove this comparison with it. Until a fixture exists, this comparison is not claimed as proven.
 
 ## 7. `mask` — volatile fields
 
 **Use for:** fields that legitimately change between runs — latency, timestamps, trace ids, durations.
 
 **Semantics:** before any comparison, top-level keys listed in `mask` are removed from both the expectation
-and the output. The rest of the claim is unchanged. `mask` composes with `exact`, `json-subset` and
+and the output. The rest of the claim is unchanged. When `path` is given, `path` extracts first and `mask` applies
+to the extracted value (amended 2026-11-30). `mask` composes with `exact`, `json-subset` and
 `tolerance`; it is not a comparator of its own.
 
 ```json
@@ -163,7 +175,7 @@ are genuinely not part of the contract. Nested masking is not in V1.
 | Structured answer | `json-subset` | Prose and trace ids are not the claim |
 | Numeric vector | `tolerance` | Last-bit differences are legitimate |
 | Capability list | `unordered-set` | Order is not the claim |
-| Error | `exact` on `error.code` (planned, §6) | Messages are not contract |
+| Error | `exact` with `path: error.code` (§6) | Messages are not contract |
 
 ## 9. Rules
 
@@ -173,7 +185,7 @@ are genuinely not part of the contract. Nested masking is not in V1.
 4. A comparator's blind spot is documented here before it is implemented.
 5. NFC normalization is always on in V1; `--no-normalize` is deferred.
 6. Comparator options a comparator would ignore are a config error (exit `2`), never silently dropped:
-   `path` only with `ids` and `tolerance`; `mask` only with `exact`, `json-subset` and `tolerance`;
+   `path` only with `ids`, `exact` and `tolerance`; `mask` only with `exact`, `json-subset` and `tolerance`;
    `tolerance` only with `tolerance`; `expected` is rejected with `compare: none`. An empty `path` is
    rejected. Non-string `compare`, `status` or `source` values are config errors, not crashes.
 7. Types are strict: a boolean never equals a number in any comparator; `NaN` never matches.
@@ -181,5 +193,9 @@ are genuinely not part of the contract. Nested masking is not in V1.
 9. A case with status `skipped` or `known-divergence` requires a non-empty `reason`; `reason` is rejected on
    `active` cases. A run that executes zero cases is a config error (exit `2`).
 
-Tests: `tests/test_compare.py`, `tests/test_cases.py`, `tests/test_api.py::test_all_skipped_run_is_a_config_error`.
-Evidence for Phase 1: `docs/evidence/AC-001-05.md`.
+10. An error case (`compare: exact`, `path: error.code`) expects `ok: false`. Only `error.code` is compared. An
+    `ok: true` reply diverges. This rule is amended 2026-11-30.
+
+Tests: `tests/test_compare.py`, `tests/test_cases.py`, `tests/test_api.py::test_all_skipped_run_is_a_config_error`,
+`tests/test_api.py::test_error_case_diverges_when_the_worker_returns_a_result`, `tests/test_compare.py::test_exact_honours_path`.
+Evidence for Phase 1: `docs/evidence/AC-001-05.md`. Evidence for Phase 4: `docs/evidence/AC-001-05.md` (2026-11-30).

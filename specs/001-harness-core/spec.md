@@ -5,7 +5,7 @@
 - **Requirements:** R-01…R-09, R-12, R-17…R-22
 - **ADRs:** 0001, 0002, 0003, 0004
 - **Contract impact:** defines the v0.1 config schema, worker protocol, case schema and exit codes
-- **Last updated:** 2026-11-25
+- **Last updated:** 2026-11-30 (Phase 4 amendments, see §9)
 
 ## 1. Problem
 
@@ -88,6 +88,8 @@ See [`docs/glossary.md`](../../docs/glossary.md). Key terms: **contract**, **wor
 - **Then** the exit code is `1`
 - **And** the report names the case id, both worker ids, the field and both values
 - **And** by default the run stops at the first divergence; `--all` runs every case and aggregates.
+- **And** (amended 2026-11-30) the current case finishes on every worker before the run stops, so the report
+  names every worker that diverged on that case.
 
 ### AC-001-04 — Version gate runs before cases
 
@@ -103,6 +105,10 @@ See [`docs/glossary.md`](../../docs/glossary.md). Key terms: **contract**, **wor
 - **When** `parity run` executes
 - **Then** each comparator behaves as documented in `docs/comparators.md`
 - **And** an unknown comparator is a config error (exit `2`), never a silent pass.
+- **And** (amended 2026-11-30) `path` is accepted on `exact` as well as on `ids` and `tolerance`; `mask` applies
+  to the value that `path` extracts.
+- **And** (amended 2026-11-30) a case with `compare: exact` and `path: error.code` expects a typed worker
+  error; see AC-001-15.
 
 ### AC-001-06 — Reports are consumable
 
@@ -183,17 +189,26 @@ See [`docs/glossary.md`](../../docs/glossary.md). Key terms: **contract**, **wor
 - **When** each is triggered
 - **Then** the exit codes are `2`, `2`, `2`, `3` and `4` respectively
 - **And** the report names the error code and the case/worker where applicable.
+- **And** (amended 2026-11-30) for a case with `compare: exact` and `path: error.code`, a worker reply with
+  `ok: false` is compared by `error.code` only; a reply with `ok: true` diverges. For any other case an
+  `ok: false` reply is a worker error (exit `2`).
 
 ## 6. Rules and invariants
 
 - The harness never imports, links or reads the internals of a worker. The worker protocol is the only
   integration surface.
 - Workers start in config order; cases run in file order.
-- A worker's stdout is protocol-only. Logs go to stderr. `--lenient-stdout` is an explicit opt-in.
+- A worker's stdout is protocol-only. Logs go to stderr. There is no escape hatch: `--lenient-stdout` was
+  removed from V1 (amended 2026-11-30).
+- Running a worker is a trust boundary (constitution art. 10). `run`, `gate` and `mutant` print each worker id,
+  command, cwd and resolved executable before spawning anything. Without an interactive terminal they refuse
+  (`E_CONFIG`, exit `2`) unless `--yes` is given; an interactive decline is exit `2`. `selftest` and the library
+  API are exempt (amended 2026-11-30).
 - The comparison core is pure: no clock, no network, no environment reads.
 - Every comparator has a documented blind spot in `docs/comparators.md`.
 - A case requires `expected` unless `compare: none` (used for error-only cases).
-- Errors compare codes, not human messages. A message change is not a divergence.
+- Errors compare codes, not human messages. A message change is not a divergence. An error case
+  (`compare: exact`, `path: error.code`) never compares `error.message` (amended 2026-11-30).
 - A `reference` or `llm` expectation (generated from an implementation or proposed by a model) is labeled,
   requires `reviewedBy`, and is never the default.
 - A green run is only valid if the mutant suite has been run at least once for the comparators in use.
@@ -226,16 +241,17 @@ See [`docs/glossary.md`](../../docs/glossary.md). Key terms: **contract**, **wor
 ## 8. Open questions
 
 All proposed answers below were approved by the owner on 2026-11-24. They are decisions, not suggestions.
+Q-02 and Q-07 were amended by the owner on 2026-11-29 (see §9).
 
 | ID | Question | Decision | Owner | Blocks |
 |---|---|---|---|---|
 | Q-01 | Fail fast or aggregate by default? | Fail fast; `--all` aggregates | architect | AC-001-03 |
-| Q-02 | What if a worker logs to stdout? | Protocol on stdout, logs on stderr; `--lenient-stdout` opt-in | conformance engineer | AC-001-11 |
+| Q-02 | What if a worker logs to stdout? | Protocol on stdout, logs on stderr. Amended 2026-11-29: no escape hatch; `--lenient-stdout` removed from V1 | conformance engineer | AC-001-11 |
 | Q-03 | Do cases support skip/known-divergence? | `status: active\|skipped\|known-divergence` + reason | architect | AC-001-05 |
 | Q-04 | How is the case schema versioned? | `schemaVersion` separate from `contractVersion` | architect | AC-001-05 |
 | Q-05 | Can `unordered-set` hide duplicates? | No; use `multiset` when duplicates matter | conformance engineer | AC-001-05 |
 | Q-06 | Is `parity record` in v0.1? | No; v0.2, labeled `source: reference` | architect | scope |
-| Q-07 | What is the trust model for `parity.yaml`? | Print the command; require `--yes` for new workers | architect | AC-001-08 |
+| Q-07 | What is the trust model for `parity.yaml`? | Print each worker's id, command, cwd and resolved executable before spawning; interactive prompt, otherwise refuse unless `--yes` (amended 2026-11-29: `--yes` is required without a terminal, not only for new workers) | architect | AC-001-08 |
 
 ## 9. Change log
 
@@ -245,3 +261,4 @@ All proposed answers below were approved by the owner on 2026-11-24. They are de
 | 2026-11-22 | V1 robustness cut | Add selftest, library API, mask, exit 4; move `unordered-set` out; add AC-001-13…15 | pending |
 | 2026-11-24 | Approved; Q-01…Q-07 accepted | Owner decision; implementation can start | owner |
 | 2026-11-25 | Clarify AC-001-12 dependency bootstrap | Owner approved package-index access for initial dependency installation; demo execution remains offline | owner |
+| 2026-11-30 | Phase 4 amendments: Q-02 and Q-07 amended; `--lenient-stdout` and `gate.failOn` removed from V1; trust boundary rule; `path` on `exact`; error-case rule (AC-001-05, AC-001-15); fail-fast completes the current case (AC-001-03) | Align spec with the implementation. Owner decisions of 2026-11-29; orchestrator choices (fail-fast completion, `--max-payload` capped at 1 GiB, `report.formats`/`report.output` in config, SARIF locations, `doctor --config`, `explain` blind spot) recorded in PLAN.md "Phase 4 decisions" | owner (decisions 2026-11-29) |

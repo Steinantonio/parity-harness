@@ -31,7 +31,10 @@ class FakeWorker:
         self.calls.append(case.id)
         if self.error is not None:
             raise self.error
-        return self.outputs.get(case.id, case.expected)
+        output = self.outputs.get(case.id, case.expected)
+        if isinstance(output, ParityError):  # e.g. a WorkerErrorReply for this case id
+            raise output
+        return output
 
     def close(self) -> None:
         pass

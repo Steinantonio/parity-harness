@@ -8,14 +8,24 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from parity_harness.cases import CaseFile
-from parity_harness.compare import compare
+from parity_harness.cases import Case, CaseFile
+from parity_harness.compare import Difference, compare
 from parity_harness.config import Config
-from parity_harness.errors import ErrorCode, ParityError
+from parity_harness.errors import ErrorCode, ParityError, WorkerErrorReply
 from parity_harness.fingerprint import cases_fingerprint
 from parity_harness.gate import check_contract_versions
 from parity_harness.report import Comparison, Report
 from parity_harness.supervisor import Worker
+
+
+def _error_comparison(case: Case, worker: Worker, exc: ParityError) -> Comparison:
+    return Comparison(
+        case.id,
+        worker.id,
+        "error",
+        error=str(exc),
+        error_code=exc.code.value,
+    )
 
 
 def run(
@@ -39,6 +49,7 @@ def run(
         contract_source=config.contract.source,
         contract_hash=config.contract_hash,
         cases_contract_version=cases_version,
+        case_lines={case.id: case.line for case in cases if case.line is not None},
     )
 
     try:
@@ -68,32 +79,49 @@ def run(
             )
             continue
 
+        case_comparisons: list[Comparison] = []
         for worker in workers:
             try:
                 output = worker.run(case)
+            except WorkerErrorReply as exc:
+                if case.expects_error:
+                    output = {"error": {"code": exc.reply_code}}
+                else:
+                    case_comparisons.append(_error_comparison(case, worker, exc))
+                    continue
             except ParityError as exc:
-                report.comparisons.append(
-                    Comparison(
-                        case.id,
-                        worker.id,
-                        "error",
-                        error=str(exc),
-                        error_code=exc.code.value,
-                    )
-                )
-                if fail_fast:
-                    return report
+                case_comparisons.append(_error_comparison(case, worker, exc))
                 continue
+            else:
+                if case.expects_error:
+                    case_comparisons.append(
+                        Comparison(
+                            case.id,
+                            worker.id,
+                            "diverged",
+                            difference=Difference(
+                                case.id,
+                                "error.code (worker returned a result instead of an error)",
+                                case.expected,
+                                output,
+                            ),
+                        )
+                    )
+                    continue
 
             difference = compare(case, output)
             if difference is None:
-                report.comparisons.append(Comparison(case.id, worker.id, "matched"))
+                case_comparisons.append(Comparison(case.id, worker.id, "matched"))
             else:
-                report.comparisons.append(
+                case_comparisons.append(
                     Comparison(case.id, worker.id, "diverged", difference=difference)
                 )
-                if fail_fast:
-                    return report
+
+        report.comparisons.extend(case_comparisons)
+        if fail_fast and any(
+            comparison.status in {"diverged", "error"} for comparison in case_comparisons
+        ):
+            return report
 
     if not any(
         comparison.status in {"matched", "diverged", "error"}

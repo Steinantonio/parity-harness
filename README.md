@@ -52,6 +52,9 @@ and every implementation is checked against the same external artifact.
 - Fail the build on the first divergence, naming the case and the field.
 - Emit a report as text, JSON, JUnit XML or SARIF; one format to stdout, several to `--output-dir`.
 - Gate on `contractVersion` before running a single case.
+- Print each worker's command, cwd and resolved executable before starting it. Without a terminal, `run`,
+  `gate` and `mutant` refuse unless `--yes` is given.
+- Compare a typed error by its code: `compare: exact` with `path: error.code` (the message is never compared).
 - Include deterministic SHA-256 fingerprints for the contract and ordered cases, plus each worker's
   declared `contractVersion`, in machine-readable reports.
 - Prove it can fail with `parity mutant`: five declared mutations, and exit `1` when the suite misses one.
@@ -59,8 +62,9 @@ and every implementation is checked against the same external artifact.
   out-of-order, version mismatch).
 - Expose the same core as a library: `run()` returns a `Report`; the CLI is an adapter.
 
-Verified in GitHub Actions on Linux and Windows (239 tests, selftest and the demo). Not yet: the 100-run
-no-flaky check and the comparator mutation-score target.
+Last verified in GitHub Actions on Linux and Windows (239 tests, selftest and the demo, run 46556566631, before
+the Phase 4 changes). Phase 4 was verified locally on Windows only: 311 tests, selftest 7/7, demo exit 0. Not yet:
+the Phase 4 CI run, the 100-run no-flaky check and the comparator mutation-score target.
 
 ## Quick start
 
@@ -92,17 +96,21 @@ it with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activa
 ```powershell
 python -m pip install -e .
 parity doctor
-parity run    --config examples/tokenizer/parity.yaml
-parity mutant --config examples/tokenizer/parity.yaml
+parity run    --config examples/tokenizer/parity.yaml --yes
+parity mutant --config examples/tokenizer/parity.yaml --yes
 parity selftest
 ```
 
 `parity run` executes 10 cases against 2 workers (20 comparisons) and exits `0`. `parity mutant` mutates each
 worker and requires the suite to go red. `parity selftest` runs the seven self-proof fixtures.
 
+`run`, `gate` and `mutant` print each worker's command before they start it. In an interactive terminal they ask
+for confirmation. Without one they exit `2` (`E_CONFIG`) unless `--yes` is given, so the commands above pass it.
+
 The only worker examples shipped and locally end-to-end tested are Python and Node. The NDJSON protocol is
 language-agnostic by design, but .NET, Go, Rust and other worker implementations are not yet claimed as
-validated. The Windows demo was run locally; the Linux job still needs its first GitHub Actions run.
+validated. The Windows demo was run locally. The Phase 4 changes (executable resolution on Linux, and the
+cross-OS report comparison in CI) need the next GitHub Actions run.
 
 To start your own project instead of the example:
 
@@ -112,18 +120,20 @@ cd demo
 parity run --config parity.yaml
 ```
 
+In a terminal, `parity run` asks for confirmation before it starts the workers. In a script or CI job, add `--yes`.
+
 ## Commands
 
 | Command | What it does | Status |
 |---|---|---|
-| `parity doctor` | checks Python, platform, stdout encoding and PyYAML | working |
-| `parity run --config parity.yaml` | runs every case against every worker; exit `0/1/2/3/4` | working |
-| `parity run --report json` | renders text, JSON, JUnit or SARIF (`--output-dir` for several) | working |
+| `parity doctor` | checks Python, platform, stdout encoding and PyYAML; `--config` also validates the config, the cases and each worker executable | working |
+| `parity run --config parity.yaml --yes` | runs every case against every worker; exit `0/1/2/3/4`; `--yes` needed without a terminal | working |
+| `parity run --report json` | renders text, JSON, JUnit or SARIF (`--output-dir` for several; `report.formats` in `parity.yaml` when no flag is given) | working |
 | `parity gate --config parity.yaml` | checks `contractVersion` without running a case | working |
 | `parity mutant --config parity.yaml` | mutates a worker and requires the suite to fail | working |
 | `parity selftest` | runs the seven self-proof fixtures | working |
 | `parity init [dir]` | scaffolds a contract, two workers and three cases | working |
-| `parity explain <case>` | shows the case, comparator and expectation | working |
+| `parity explain <case>` | shows the case, comparator, expectation and blind spot | working |
 
 ## What it will not do
 
@@ -159,7 +169,7 @@ internals, and never trusts its output as an expectation.
 |---|---|---|
 | Research | Market study, competitive landscape, use cases | **published** |
 | v0.0 | Brief, constitution, spec, plan, ADRs, robustness, waves | **done** |
-| v0.1 | Robust CLI core: `run`, `gate`, `mutant`, `selftest`, `init`, `explain`, 4 comparators, `mask`, reports, library API, exit codes `0/1/2/3/4` | **in progress** — first GitHub Actions run, mutation score and 100-run check pending |
+| v0.1 | Robust CLI core: `run`, `gate`, `mutant`, `selftest`, `init`, `explain`, 4 comparators, `mask`, reports, library API, exit codes `0/1/2/3/4` | **in progress** — Phase 4 spec alignment done locally (2026-11-30); the Phase 4 GitHub Actions run, mutation score and 100-run check pending |
 | v0.2 | GitHub Action, native annotations, HTTP/MCP, `unordered-set`, parallel | planned |
 | v0.3 | Plugin API, `record`, `sequence`/`hash`, registry, docs site | planned |
 | v1.0 | Stable config schema, semver, external users | later |

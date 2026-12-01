@@ -121,3 +121,43 @@ def test_junit_replaces_xml_invalid_characters() -> None:
     assert expected in xml
     assert "bad \\x00 \\x1f" in xml
     assert root.find("testcase/error").get("message") == expected
+
+
+def test_sarif_has_physical_location_and_json_has_no_line_data() -> None:
+    config, cases = load()
+    report = run(
+        config,
+        case_file(cases),
+        [FakeWorker("py", outputs={"tokenize-unicode": ["wrong"]})],
+        fail_fast=False,
+    )
+    line = next(case.line for case in cases if case.id == "tokenize-unicode")
+    assert line is not None
+    assert report.case_lines["tokenize-unicode"] == line
+
+    payload = json.loads(report.to_sarif("examples/tokenizer/cases.json"))
+    result = payload["runs"][0]["results"][0]
+    assert result["ruleId"] == "E_DIVERGENCE"
+    location = result["locations"][0]
+    assert location["physicalLocation"] == {
+        "artifactLocation": {"uri": "examples/tokenizer/cases.json"},
+        "region": {"startLine": line},
+    }
+    assert location["logicalLocations"] == [{"name": "py", "kind": "module"}]
+
+    no_uri = json.loads(report.to_sarif())["runs"][0]["results"][0]["locations"][0]
+    assert "physicalLocation" not in no_uri
+    assert no_uri["logicalLocations"][0]["name"] == "py"
+
+    text = report.to_json()
+    assert "startLine" not in text
+    assert "cases.json" not in text
+    assert "caseLines" not in text and "case_lines" not in text
+
+
+def test_sarif_version_error_has_no_location() -> None:
+    config, cases = load()
+    report = run(config, case_file(cases), [FakeWorker(version=2)])
+    results = json.loads(report.to_sarif("x.json"))["runs"][0]["results"]
+    assert results
+    assert all("locations" not in result for result in results)

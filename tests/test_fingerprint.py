@@ -74,3 +74,26 @@ def test_cases_fingerprint_changes_when_reason_changes() -> None:
     )
 
     assert cases_fingerprint(1, [first]) != cases_fingerprint(1, [changed])
+
+
+def test_cases_hash_ignores_layout_and_line_numbers(tmp_path: Path) -> None:
+    import json
+
+    from parity_harness.cases import load_cases
+
+    body = {
+        "schemaVersion": 1,
+        "contractVersion": 1,
+        "cases": [
+            {"id": "a", "op": "o", "input": {"id": "a"}, "expected": 1, "compare": "exact"},
+            {"id": "b", "op": "o", "input": 2, "expected": 2, "compare": "exact"},
+        ],
+    }
+    compact = tmp_path / "compact.json"
+    compact.write_text(json.dumps(body), encoding="utf-8")
+    spread = tmp_path / "spread.json"
+    spread.write_text("\n\n\n" + json.dumps(body, indent=4), encoding="utf-8")
+
+    first, second = load_cases(compact), load_cases(spread)
+    assert [case.line for case in first.cases] != [case.line for case in second.cases]
+    assert cases_fingerprint(1, first.cases) == cases_fingerprint(1, second.cases)

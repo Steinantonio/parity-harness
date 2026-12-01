@@ -96,3 +96,16 @@ expectation and a generated one visible.
 The V1 cut ships `ids`, `exact`, `json-subset` and `tolerance`. `unordered-set` is deferred to SPEC-002
 because its duplicate semantics need a `multiset` decision; shipping it early would add a false-negative
 surface before the self-test and mutation score are in place.
+
+## Amendment (2026-11-30) — error-code comparison and `path` on `exact`
+
+- Rule 5 is implemented. A case with `compare: exact` and `path: error.code` expects a typed worker error
+  (`ok: false`). Only `error.code` is compared; `error.message` is never compared. A worker that answers
+  `ok: true` diverges, with the worker's output as `actual`. For any other case, `ok: false` is a worker error
+  (`E_WORKER`, exit `2`). Owner-approved 2026-11-29.
+- The `exact` row of the comparator table gains `path`: the value is extracted first and `mask` applies to the
+  extracted value. `json-subset` still rejects `path`. The blind spots above are unchanged.
+- `parity mutant` does not apply its mutations to error replies. This is a documented blind spot of the mutant
+  check, not of the comparator.
+- `parity explain <case>` prints the comparator's blind spot, built from comparator, `path` and `mask`.
+- Evidence: `docs/evidence/AC-001-05.md` (2026-11-30).

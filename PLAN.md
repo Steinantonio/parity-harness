@@ -1,11 +1,71 @@
-# Active work — Phase 2: supervisor and robustness
+# Active work — Phase 4: align the implementation with SPEC-001
 
 ## Objective
 
-Phase 1 (false greens) is committed (73f6111). Phase 2 hardens the OS-facing supervisor and the
-error paths so a broken worker or config never hangs, never cascades into misleading errors and
-never produces an invalid report or the wrong exit code. Then: first Linux CI run (Phase 3), spec
-alignment (Phase 4), v0.1 close-out (Phase 5, including T-068). Do not push to a remote.
+Phases 1-3 are done (false greens 73f6111, supervisor 61a7496, first green CI run 46556566631 on
+Linux and Windows). Phase 4 closes every gap between SPEC-001/constitution/ADRs and the code, using
+the owner decisions of 2026-11-29, so traceability has no unproven `done`. Then Phase 5 (property
+tests, mutation score, 100 repeated runs, PyPI). Agents never push; the owner does.
+
+## Phase 4 decisions (2026-11-30)
+
+Owner-approved 2026-11-29:
+- Trust boundary (constitution art. 10, Q-07, I-07): `run`, `gate` and `mutant` always print each
+  worker id and its command (and cwd) before spawning anything. With an interactive terminal they
+  ask `Run these N worker command(s)? [y/N]`; without one they refuse with `E_CONFIG` (exit 2)
+  unless `--yes` is passed. A declined prompt is exit 2. `selftest` is exempt (it runs
+  harness-generated fixtures only). The library API does not prompt.
+- Error-code comparison (ADR-0003 rule 5): a case with `compare: exact` and `path: error.code`
+  expects a typed worker error (`ok: false`); its `error.code` is compared and `error.message` is
+  never compared. A worker that answers `ok: true` for such a case diverges. For any other case,
+  `ok: false` stays `E_WORKER` (exit 2). `path` becomes valid on `exact` in general.
+- `report.formats` and `report.output` in `parity.yaml` are honoured when `--report` /
+  `--output-dir` are not given (`output` resolves relative to the config file).
+- `gate.failOn` and the `gate` key are removed from the config schema (an unknown key, exit 2);
+  `--lenient-stdout` is removed from the spec: stdout is protocol-only, no escape hatch.
+
+Orchestrator choices (small, reversible; stated to the owner):
+- AC-001-03: fail-fast stops after the current case has run on every worker, so the report names
+  every worker that diverged on that case.
+- SARIF keeps the error taxonomy as `ruleId` and adds a physical location: the cases file and the
+  line of the case `id`, plus the worker as a logical location (ADR-0004 point 6 amended).
+- `--max-payload` (bytes, default 16 MiB) on `run`, `gate`, `mutant`.
+- `parity explain` prints the comparator's blind spot; `parity doctor --config` also validates the
+  config and cases files and checks that each worker executable resolves (without spawning it);
+  the console-encoding line reports the encoding before the harness forced UTF-8.
+- AC-001-10: CI uploads the JSON report from each OS and a job diffs them byte-for-byte.
+- Deferred, not V1: `--quiet`, `--no-color`, `--timestamp`, `--strict` (T-066 narrowed to `--yes`
+  and `--output-dir`); a persistent trust store for "new" workers.
+
+## Phase 4 tasks
+
+| # | Task | Files | Status |
+|---|---|---|---|
+| 4.1 | Trust boundary (`--yes`, printed commands, prompt) and cross-OS report diff in CI | `cli.py`, `scripts/bootstrap_demo.py`, `scaffold.py` (README text), `.github/workflows/ci.yml`, `tests/test_cli.py`, `tests/test_scaffold.py` | done (cross-OS CI job not yet run) |
+| 4.2 | Error-code comparison, `path` on `exact`, case line numbers, fail-fast completes the case | `errors.py`, `supervisor.py`, `api.py`, `cases.py`, `compare.py`, `fingerprint.py`, related tests | done |
+| 4.3 | `report.*` honoured, `gate` removed, SARIF locations, `--max-payload`, `explain` blind spot, `doctor --config` | `config.py`, `cli.py`, `report.py`, `explain.py`, `scaffold.py`, `examples/tokenizer/parity.yaml`, related tests | done |
+| 4.4 | Verify (local + probes); independent review | — | done (local and probes; the review is not recorded in these docs) |
+| 4.5 | Spec, constitution consequence, ADR amendments, comparators, README, evidence, traceability; commit | docs | done (docs; commit by orchestrator) |
+
+State after Phase 4 (2026-11-30), Windows 10.0.19045, Python 3.12.10:
+
+- `python -m pytest -q -o addopts=` → `311 passed in 17.05s`.
+- `parity selftest` → `selftest: 7/7 fixtures behaved as expected`.
+- `scripts/demo.ps1` → exit 0 (the demo passes `--yes`).
+- Probes: `parity run` without a terminal and without `--yes` → exit 2 (`E_CONFIG`), printing each worker command, cwd
+  and resolved executable; error-code case (`path: error.code`) → exit 0 / 1 / 1 for code match / wrong code / `ok: true`;
+  fail-fast names both diverging workers on one case; `gate.failOn` → exit 2 (unknown key); SARIF result with physical
+  and logical location; `doctor --config` → exit 0.
+- Independent review (orchestrator-run): 3 major (approval list hid worker `env` and the resolved executable;
+  `report.output` overrode `--report`; error case answered `ok: true` recorded `actual=None`) and 8 minor findings,
+  all fixed with tests before this state was recorded.
+- Open question for the owner: `specs/README.md` says a behaviour change after approval is a new spec, not an
+  edit; Phase 4 amended SPEC-001 in place (change log + ADR amendments) because the owner approved the
+  decisions on 2026-11-29 and SPEC-001 is not yet `implemented`.
+- Not verified: the cross-OS byte-identity job (`cross-os-report`, first run waits for the owner's push), Linux behaviour
+  of the executable resolver and the Linux demo on this code. Windows-only evidence until then.
+
+# Phase 2 (done) — supervisor and robustness
 
 ## Phase 2 decisions (2026-11-30)
 
@@ -62,8 +122,8 @@ fail-fast naming the second worker (AC-001-03), doctor checks, SARIF locations.
 - A run that executes zero cases (all skipped/waived) is `E_CONFIG`, exit 2: it proved nothing.
 - `skipped` and `known-divergence` require a non-empty `reason`, shown in every report.
 - Case and case-file keys are strict; options that a comparator would ignore are rejected
-  (`path` on `exact`/`json-subset` until Phase 4 implements it, `mask` on `ids`, `tolerance` outside
-  `tolerance`).
+  (`path` on `json-subset` and `none` is rejected; `path` on `exact` is accepted from Phase 4; `mask` on `ids`,
+  `tolerance` outside `tolerance`).
 - Python 3.12 harness; Python and Node are the only workers with local end-to-end evidence.
 
 ## Phase 1 tasks (done)
@@ -83,6 +143,6 @@ exit 0 on Windows. Library API change: `run(config, case_file, workers)` and
 ## Later phases
 
 2. Supervisor and robustness — done (see Phase 2 above).
-3. First CI run — done: run 46556566631 (2026-12-01) green on ubuntu-latest and windows-latest; no fix needed.
-4. Spec alignment per the decisions above; traceability with no unproven `done`.
+3. First CI run — done: run 46556566631 (2026-11-30) green on ubuntu-latest and windows-latest; no fix needed.
+4. Spec alignment per the decisions above; traceability with no unproven `done` — done (2026-11-30); the cross-OS CI run is pending the owner's push (see "State after Phase 4").
 5. Property tests, mutation score ≥ 80%, 100 repeated runs, PyPI.

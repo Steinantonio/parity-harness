@@ -131,6 +131,8 @@ class Report:
     cases_hash: str | None = None
     worker_contract_versions: dict[str, int] = field(default_factory=dict)
     cases_contract_version: int | None = None
+    # case id -> 1-based line in the cases file. SARIF only: never in to_dict/JSON.
+    case_lines: dict[str, int] = field(default_factory=dict)
 
     @property
     def ok(self) -> bool:
@@ -294,7 +296,21 @@ class Report:
         body = ET.tostring(suite, encoding="unicode")
         return '<?xml version="1.0" encoding="UTF-8"?>\n' + body
 
-    def to_sarif(self) -> str:
+    def _locations(
+        self, comparison: Comparison, artifact_uri: str | None
+    ) -> list[dict[str, Any]]:
+        location: dict[str, Any] = {
+            "logicalLocations": [{"name": comparison.worker_id, "kind": "module"}]
+        }
+        if artifact_uri is not None:
+            physical: dict[str, Any] = {"artifactLocation": {"uri": artifact_uri}}
+            line = self.case_lines.get(comparison.case_id)
+            if line is not None:
+                physical["region"] = {"startLine": line}
+            location["physicalLocation"] = physical
+        return [location]
+
+    def to_sarif(self, artifact_uri: str | None = None) -> str:
         results: list[dict[str, Any]] = []
 
         for comparison in self.comparisons:
@@ -309,6 +325,7 @@ class Report:
                                 f"{comparison.describe()}"
                             )
                         },
+                        "locations": self._locations(comparison, artifact_uri),
                         "properties": {
                             "caseId": comparison.case_id,
                             "workerId": comparison.worker_id,
@@ -329,6 +346,7 @@ class Report:
                                 f"{comparison.error or 'worker error'}"
                             )
                         },
+                        "locations": self._locations(comparison, artifact_uri),
                         "properties": {
                             "caseId": comparison.case_id,
                             "workerId": comparison.worker_id,

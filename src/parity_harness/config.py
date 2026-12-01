@@ -13,12 +13,11 @@ import yaml
 from parity_harness.errors import ErrorCode, ParityError
 from parity_harness.fingerprint import contract_fingerprint
 
-_ALLOWED_TOP = {"schemaVersion", "contract", "workers", "cases", "report", "gate"}
+_ALLOWED_TOP = {"schemaVersion", "contract", "workers", "cases", "report"}
 _ALLOWED_CONTRACT = {"name", "version", "source"}
 _ALLOWED_WORKER = {"id", "command", "cwd", "env", "timeout"}
 _ALLOWED_CASES = {"file", "defaultCompare"}
 _ALLOWED_REPORT = {"formats", "output"}
-_ALLOWED_GATE = {"failOn"}
 _COMPARATORS = {"ids", "exact", "json-subset", "tolerance"}
 _REPORT_FORMATS = {"text", "json", "junit", "sarif"}
 _TIMEOUT_RE = re.compile(r"^(?P<value>\d+(?:\.\d+)?)(?P<unit>ms|s|m)$")
@@ -126,18 +125,12 @@ class ReportConfig:
 
 
 @dataclass(frozen=True)
-class GateConfig:
-    fail_on: tuple[str, ...] = ("version-mismatch", "worker-error", "divergence")
-
-
-@dataclass(frozen=True)
 class Config:
     schema_version: int
     contract: ContractConfig
     workers: tuple[WorkerConfig, ...]
     cases: CasesConfig
     report: ReportConfig
-    gate: GateConfig
     path: Path
     contract_hash: str | None = None
 
@@ -252,12 +245,6 @@ def load_config(path: str | Path) -> Config:
         _expect_str(output, "report.output")
     report = ReportConfig(formats=tuple(formats), output=output)
 
-    gate_raw = _expect_mapping(root.get("gate", {}), "gate")
-    _reject_unknown(gate_raw, _ALLOWED_GATE, "gate")
-    fail_on = gate_raw.get("failOn", ["version-mismatch", "worker-error", "divergence"])
-    _expect_str_list(fail_on, "gate.failOn")
-    gate = GateConfig(fail_on=tuple(fail_on))
-
     contract_path = Path(contract.source)
     if not contract_path.is_absolute():
         contract_path = config_path.parent / contract_path
@@ -274,7 +261,6 @@ def load_config(path: str | Path) -> Config:
         workers=tuple(workers),
         cases=cases,
         report=report,
-        gate=gate,
         path=config_path,
         contract_hash=contract_hash,
     )

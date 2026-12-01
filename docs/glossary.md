@@ -32,6 +32,8 @@ One term, one meaning. If a document uses a word differently, the document is wr
 | **Divergence** | A case where a worker's output does not match the expectation or another worker. |
 | **Worker error** | A worker failed to start, crashed, timed out or violated the protocol. Not a divergence. |
 | **Protocol error** | Invalid JSON, wrong id, out-of-order response or non-protocol stdout. Exit code `2`. |
+| **Trust boundary** | The point where a `parity.yaml` command starts running code. `run`, `gate` and `mutant` print each worker's command, cwd and resolved executable first, and need an interactive confirmation or `--yes`. See constitution art. 10 and `docs/robustness.md` I-07. |
+| **Error case** | A case with `compare: exact` and `path: error.code`. It expects a typed worker error (`ok: false`); only `error.code` is compared, and a worker that answers `ok: true` diverges. See `docs/comparators.md` §6. |
 | **Negative control** | A deliberately wrong expectation that must fail. Proves the suite is not vacuous. |
 | **Conformance** | Agreement with a contract. The harness's claim. |
 | **Correctness** | Agreement with reality. The harness does not claim it. |

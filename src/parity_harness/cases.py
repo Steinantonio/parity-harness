@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -30,7 +31,9 @@ _CASE_KEYS = {
     "status",
     "reason",
 }
-_PATH_COMPARATORS = {"ids", "tolerance"}
+_PATH_COMPARATORS = {"ids", "exact", "tolerance"}
+_ERROR_PATH = "error.code"
+_ERROR_PATH_PREFIX = re.compile(r"error(?:[.\[]|$)")
 _MASK_COMPARATORS = {"exact", "json-subset", "tolerance"}
 _TOLERANCE_COMPARATORS = {"tolerance"}
 
@@ -66,6 +69,12 @@ class Case:
     reviewed_by: str | None = None
     status: str = "active"
     reason: str | None = None
+    line: int | None = None
+
+    @property
+    def expects_error(self) -> bool:
+        """True for a typed-error case: `compare: exact` on `path: error.code`."""
+        return self.compare == "exact" and self.path == _ERROR_PATH
 
 
 @dataclass(frozen=True)
@@ -105,14 +114,38 @@ def has_unencodable_text(value: Any) -> bool:
     return False
 
 
+_JSON_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[{}\[\]]')
+_ID_VALUE = re.compile(r'\s*:\s*"')
+
+
+def _case_id_lines(text: str) -> list[int]:
+    """1-based line of each case object's own `"id"` key, in file order.
+
+    Only keys directly inside an element of the top-level `cases` array count, so a
+    nested `"id"` in an `input` or `expected` value is never taken for a case id.
+    """
+    lines: list[int] = []
+    depth = 0
+    for match in _JSON_TOKEN.finditer(text):
+        token = match.group()
+        if token in "{[":
+            depth += 1
+        elif token in "}]":
+            depth -= 1
+        elif depth == 3 and token == '"id"' and _ID_VALUE.match(text, match.end()):
+            lines.append(text.count("\n", 0, match.start()) + 1)
+    return lines
+
+
 def load_cases(path: str | Path, default_compare: str | None = None) -> CaseFile:
     case_path = Path(path)
     if not case_path.is_file():
         _fail(f"cases file not found: {case_path}")
 
     try:
+        text = case_path.read_text(encoding="utf-8")
         raw = json.loads(
-            case_path.read_text(encoding="utf-8"),
+            text,
             parse_constant=_reject_constant,
             parse_float=reject_non_finite_float,
         )
@@ -152,6 +185,8 @@ def load_cases(path: str | Path, default_compare: str | None = None) -> CaseFile
         _fail("cases must be a non-empty list")
 
     cases: list[Case] = []
+    id_lines = _case_id_lines(text)
+    lines_known = len(id_lines) == len(cases_raw)
     seen: set[str] = set()
     for index, item in enumerate(cases_raw):
         where = f"cases[{index}]"
@@ -214,6 +249,20 @@ def load_cases(path: str | Path, default_compare: str | None = None) -> CaseFile
         if path_value == "":
             _fail(f"{where}.path must be a non-empty string")
         note = _optional_str(item, "note", where)
+        if path_value is not None and _ERROR_PATH_PREFIX.match(path_value):
+            expected_code = item.get("expected")
+            if (
+                path_value != _ERROR_PATH
+                or compare != "exact"
+                or not isinstance(expected_code, str)
+                or not expected_code
+                or "mask" in item
+            ):
+                _fail(
+                    f"{where} declares an error case (path {path_value!r}) incorrectly",
+                    'an error case is exactly {"compare": "exact", "path": "error.code", '
+                    '"expected": "<non-empty code>"} with no mask; error.message is never compared',
+                )
         if path_value is not None and compare not in _PATH_COMPARATORS:
             _fail(
                 f"{where}.path is ignored by compare={compare}",
@@ -255,6 +304,7 @@ def load_cases(path: str | Path, default_compare: str | None = None) -> CaseFile
         if compare == "tolerance" and tolerance is None:
             _fail(f"{where}.tolerance is required when compare is tolerance")
 
+        line = id_lines[index] if lines_known else None
         cases.append(
             Case(
                 id=case_id,
@@ -271,6 +321,7 @@ def load_cases(path: str | Path, default_compare: str | None = None) -> CaseFile
                 reviewed_by=reviewed_by,
                 status=status,
                 reason=reason,
+                line=line,
             )
         )
 

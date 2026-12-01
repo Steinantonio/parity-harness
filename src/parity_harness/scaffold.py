@@ -61,9 +61,6 @@ cases:
 
 report:
   formats: [text]
-
-gate:
-  failOn: [version-mismatch, worker-error, divergence]
 """
 
 _CASES = """{
@@ -255,6 +252,9 @@ parity doctor
 parity run --config parity.yaml
 parity mutant --config parity.yaml
 ```
+
+`run`, `gate` and `mutant` print every worker command and ask before starting
+anything. In CI (no terminal) pass `--yes`: `parity run --config parity.yaml --yes`.
 
 Requires Python 3.12 and Node 22+ (the two example workers).
 

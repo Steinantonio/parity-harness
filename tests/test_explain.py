@@ -40,3 +40,39 @@ def test_render_case_shows_tolerance_and_mask() -> None:
     text = render_case(case)
     assert "tolerance: 0.01" in text
     assert "mask: latency" in text
+
+
+@pytest.mark.parametrize(
+    ("compare", "path", "fragment"),
+    [
+        ("ids", "ids", "everything not at `path` is ignored"),
+        ("exact", None, "extra fields break it; numbers compare by value (1 == 1.0)"),
+        ("json-subset", None, "extra data in the output is invisible"),
+        ("tolerance", None, "slips through"),
+        ("none", None, "only checks that the worker answered"),
+        ("exact", "error.code", "the message never is; mutations do not apply"),
+        ("exact", "a.b", "only the value at `a.b` is compared"),
+    ],
+)
+def test_explain_shows_the_blind_spot(compare: str, path: str | None, fragment: str) -> None:
+    case = Case(
+        id="c",
+        op="op",
+        input={},
+        expected=1,
+        compare=compare,
+        path=path,
+        tolerance=0.1 if compare == "tolerance" else None,
+    )
+    spot = [line for line in render_case(case).splitlines() if line.startswith("blind spot:")]
+    assert len(spot) == 1
+    assert fragment in spot[0]
+
+
+def test_explain_blind_spot_names_masked_keys() -> None:
+    case = Case(
+        id="c", op="op", input={}, expected=1, compare="exact", path="a", mask=("ts", "id")
+    )
+    spot = [line for line in render_case(case).splitlines() if line.startswith("blind spot:")]
+    assert "masked keys ts, id are not compared" in spot[0]
+    assert "booleans never equal numbers" in spot[0]

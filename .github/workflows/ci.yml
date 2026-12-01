@@ -46,6 +46,34 @@ jobs:
       - name: Python worker describe
         run: |
           echo '{"id":"1","op":"describe"}' | python examples/tokenizer/workers/python/worker.py
+      - name: JSON report for cross-OS comparison
+        run: parity run --config examples/tokenizer/parity.yaml --yes --report json --output-dir reports
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ matrix.os }}
+          path: reports/report.json
+          if-no-files-found: error
+
+  cross-os-report:
+    name: cross-OS report is byte-identical
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: report-ubuntu-latest
+          path: report-ubuntu-latest
+      - uses: actions/download-artifact@v4
+        with:
+          name: report-windows-latest
+          path: report-windows-latest
+      - name: Compare reports byte for byte
+        shell: bash
+        run: |
+          if ! cmp report-ubuntu-latest/report.json report-windows-latest/report.json; then
+            diff report-ubuntu-latest/report.json report-windows-latest/report.json || true
+            exit 1
+          fi
 
   node-worker:
     name: node worker

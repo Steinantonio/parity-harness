@@ -50,3 +50,17 @@ class ParityError(Exception):
         if self.hint:
             parts.append(f"hint: {self.hint}")
         return " | ".join(parts)
+
+
+@dataclass(frozen=True)
+class WorkerErrorReply(ParityError):
+    """A valid `ok: false` reply: the worker answered with a typed error.
+
+    It is not a protocol failure. A case that expects an error compares
+    `reply_code`; any other case reports it as E_WORKER.
+    """
+
+    code: ErrorCode = ErrorCode.WORKER
+    message: str = ""
+    reply_code: str = ""
+    reply_message: str | None = None

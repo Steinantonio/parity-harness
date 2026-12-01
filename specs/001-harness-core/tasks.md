@@ -1,6 +1,6 @@
 # TASKS-001 — Harness core
 
-- **Status:** in progress (documentation phase)
+- **Status:** in progress (Phase 4 spec alignment implemented locally 2026-11-30; cross-OS CI run pending)
 - **Owner:** conformance engineer
 - **Spec:** [`spec.md`](spec.md)
 - **Plan:** [`plan.md`](plan.md)
@@ -38,7 +38,7 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 | T-020 | Create package skeleton and `parity` entry point | [x] | `pyproject.toml`, `src/parity_harness/` |
 | T-021 | Config loader with strict unknown-key rejection | [x] | `config.py`, `tests/test_config.py` |
 | T-022 | Case loader with schema validation | [x] | `cases.py`, `tests/test_cases.py` |
-| T-023 | Worker supervisor: spawn, NDJSON, order, timeout, kill tree | [x] | `supervisor.py`, `tests/test_supervisor.py`; Windows local and Linux/Windows CI 2026-12-01 (run 46556566631). Orphan grandchild 12.3s → 1.3s for a 1s timeout (AC-001-08). `taskkill` fallback untested |
+| T-023 | Worker supervisor: spawn, NDJSON, order, timeout, kill tree | [x] | `supervisor.py`, `tests/test_supervisor.py`; Windows local and Linux/Windows CI 2026-11-30 (run 46556566631). Orphan grandchild 12.3s → 1.3s for a 1s timeout (AC-001-08). `taskkill` fallback untested |
 | T-024 | `describe`/`run` protocol client | [x] | `supervisor.py`, `tests/test_supervisor.py` |
 | T-025 | Python demo worker (tokenize/search) | [x] | `examples/tokenizer/workers/python/worker.py` |
 | T-026 | Node demo worker (tokenize/search) | [x] | `examples/tokenizer/workers/node/worker.mjs` |
@@ -77,10 +77,10 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 | T-060 | `parity mutant` with declared mutations | [x] | `mutant.py` (5 mutations), `tests/test_mutant.py` |
 | T-061 | Mutant fixtures for every comparator | [x] | `tests/test_mutant.py` (exact, ids, json-subset, tolerance) |
 | T-062 | Demo scripts (`demo.ps1`, `demo.sh`) with dependency bootstrap | [x] | Windows local; `demo.sh` on ubuntu-latest and `demo.ps1` on windows-latest green in CI run 46556566631 |
-| T-063 | CI workflow: python, node, dotnet, cross-platform | [x] | First Actions run 46556566631 green on ubuntu-latest and windows-latest (2026-12-01); .NET worker deferred |
+| T-063 | CI workflow: python, node, dotnet, cross-platform | [x] | First Actions run 46556566631 green on ubuntu-latest and windows-latest (2026-11-30); .NET worker deferred |
 | T-064 | Benchmark: 100 cases × 3 workers | [ ] | NFR |
 | T-065 | Release checklist and evidence log | [ ] | all |
-| T-066 | `--non-interactive`, `--no-color`, `--quiet`, `--output-dir` | [ ] | AC-001-06 |
+| T-066 | `--yes` and `--output-dir` (narrowed 2026-11-30; `--non-interactive`, `--no-color`, `--quiet`, `--strict`, `--timestamp` deferred, not V1) | [x] | AC-001-06; `--yes`: `tests/test_cli.py::test_no_yes_and_no_tty_refuses_without_starting_workers`, `test_yes_prints_commands_to_stderr_and_keeps_stdout_json`; `--output-dir`: `tests/test_cli.py::test_cli_multiple_formats_require_output_dir`, `test_cli_writes_all_report_files` |
 | T-067 | JUnit/SARIF schema validation in CI | [x] | vendored schemas; schema step green on both OSes in CI run 46556566631 |
 | T-068 | No-flaky: 100 repeated runs, no retry | [ ] | NFR |
 | T-069 | Public library API docs and example | [ ] | AC-001-14 |
@@ -100,9 +100,9 @@ Full suite: `python -m pytest -q -o addopts=` → `154 passed in 8.81s`. Evidenc
 | T-084 | `mutant` refuses a red baseline (exit `2`) | [x] | AC-001-07; `tests/test_mutant.py::test_red_baseline_blocks_the_mutant_run`, `test_case_filter_keeps_the_cases_file_version`; `tests/test_cli.py::test_mutant_on_red_baseline_fails` |
 | T-085 | Zero executed cases is a config error (exit `2`); skip reasons reported in text, JSON and JUnit | [x] | AC-001-05; `tests/test_api.py::test_all_skipped_run_is_a_config_error`, `test_skip_reason_is_reported_next_to_an_active_match`; `tests/test_cli.py::test_run_all_skipped_is_config_error`, `test_run_prints_skip_reason`; `tests/test_report.py::test_junit_skipped_message_carries_the_reason` |
 
-Open gaps carried to their ACs (not claimed done): AC-001-03 fail-fast does not name the second worker;
-AC-001-08 POSIX process-group kill and Linux (T-023); AC-001-15 error-code comparison
-(`docs/comparators.md` §6, planned).
+Open gaps carried to their ACs at the time (closed in Phase 4, see T-102 and T-104): AC-001-03 fail-fast did not
+name the second worker; AC-001-15 error-code comparison was not implemented. AC-001-08 POSIX process-group kill
+and Linux (T-023) remained open until the first CI run.
 
 ## Phase P1.5 — Supervisor and robustness (Phase 2, 2026-11-30)
 
@@ -121,8 +121,36 @@ Full suite: `python -m pytest -q -o addopts=` → `239 passed in 14.48s`. `pytho
 | T-096 | CLI catch-all: unexpected exception is `E_INTERNAL`, exit `4` | [x] | AC-001-15; `tests/test_cli.py::test_unexpected_exception_exits_four_as_internal_error` |
 | T-097 | Report sanitizing: ANSI-free stderr tail, XML-invalid characters escaped as `\xNN` in JUnit, `allow_nan=False` in JSON/SARIF | [x] | AC-001-06; `tests/test_report.py::test_junit_replaces_xml_invalid_characters`; `tests/test_report_schema.py::test_junit_with_control_characters_validates_against_schema`; `tests/test_cli.py::test_nan_in_report_difference_is_rejected` |
 
-Linux verified in CI run 46556566631 (2026-12-01). Not claimed done: the `taskkill` fallback when the Job Object fails.
+Linux verified in CI run 46556566631 (2026-11-30). Not claimed done: the `taskkill` fallback when the Job Object fails.
 Windows only, pending the first GitHub Actions run.
+
+## Phase P4 — Spec alignment (2026-11-30)
+
+Decisions: `PLAN.md` "Phase 4 decisions (2026-11-30)". Local verification on Windows 10.0.19045, Python 3.12.10:
+`python -m pytest -q -o addopts=` → `311 passed in 17.05s`; `parity selftest` → `selftest: 7/7 fixtures behaved as
+expected`; `scripts/demo.ps1` exit 0. The cross-OS CI run is pending the owner's push. Evidence:
+`docs/evidence/AC-001-03.md`, `AC-001-05.md`, `AC-001-06.md`, `AC-001-10.md`, `AC-001-12.md`, `AC-001-15.md`
+(sections dated 2026-11-30). Test names below are from `tests/`.
+
+| ID | Task | Status | AC |
+|---|---|---|---|
+| T-100 | Trust boundary: print each worker's id, argv, cwd, resolved executable and env overrides; prompt on a TTY; `E_CONFIG` without a TTY unless `--yes`; decline is exit `2`; `selftest` exempt | [x] | AC-001-08, Q-07, I-07; `tests/test_cli.py::test_no_yes_and_no_tty_refuses_without_starting_workers`, `test_yes_prints_commands_to_stderr_and_keeps_stdout_json`, `test_interactive_decline_exits_two`, `test_approval_list_shows_executable_and_sorted_env`, `test_approval_list_flags_a_missing_executable`, `test_doctor_does_not_find_a_command_only_in_the_harness_cwd` |
+| T-101 | Executable resolution from worker cwd (paths with a separator) or worker `PATH` (bare names), never the harness cwd; the resolved path is spawned | [x] | AC-001-08, I-07; `tests/test_supervisor.py::test_resolve_executable_uses_worker_path_not_the_harness_cwd`, `test_resolve_executable_with_separator_is_relative_to_worker_cwd`, `test_spawn_does_not_run_a_planted_executable_from_the_harness_cwd`, `test_missing_executable_is_command_not_found` |
+| T-102 | Error-case comparison: `compare: exact` + `path: error.code` compares `error.code` only; `ok: true` diverges; other cases keep `ok: false` as `E_WORKER` | [x] | AC-001-05, AC-001-15; `tests/test_api.py::test_error_case_matches_when_code_equals_and_message_differs`, `test_error_case_diverges_on_a_different_code`, `test_error_case_diverges_when_the_worker_returns_a_result`, `test_non_error_case_with_ok_false_is_worker_error_naming_the_code`; `tests/test_supervisor.py::test_ok_false_reply_is_a_typed_worker_error_reply`; `tests/test_cases.py::test_error_case_loads`, `test_invalid_error_case_declarations_are_config_errors`, `test_error_case_requires_expected` |
+| T-103 | `path` on `exact` (extract, then `mask`); `path` still rejected on `json-subset` and `none` | [x] | AC-001-05; `tests/test_compare.py::test_exact_honours_path`, `test_exact_path_not_found_is_a_divergence`, `test_exact_masks_the_value_at_path`, `test_exact_path_to_a_masked_top_level_key_is_still_found`; `tests/test_cases.py::test_exact_accepts_a_normal_path`, `test_path_still_rejected_on_json_subset_and_none` |
+| T-104 | Fail-fast completes the current case on every worker, so the report names every diverging worker | [x] | AC-001-03; `tests/test_api.py::test_fail_fast_finishes_the_case_on_every_worker`, `test_fail_fast_stops_before_the_next_case_after_an_error` |
+| T-105 | Case line numbers for reports; SARIF physical location (cases file, line of case `id`) and worker as logical location; percent-encoded artifact uri | [x] | AC-001-06; `tests/test_cases.py::test_case_lines_for_the_example`, `test_case_line_skips_nested_id_keys_in_earlier_inputs`; `tests/test_fingerprint.py::test_cases_hash_ignores_layout_and_line_numbers`; `tests/test_report.py::test_sarif_has_physical_location_and_json_has_no_line_data`, `test_sarif_version_error_has_no_location`; `tests/test_cli.py::test_sarif_report_has_physical_location_and_validates`, `test_sarif_artifact_uri_is_percent_encoded`; `tests/test_report_schema.py::test_sarif_green_and_divergence_validate_against_official_schema` |
+| T-106 | `report.formats` and `report.output` honoured when neither `--report` nor `--output-dir` is given; multi-format without output dir is `E_CONFIG` before any worker starts | [x] | AC-001-06; `tests/test_cli.py::test_run_uses_report_formats_from_config`, `test_run_writes_report_output_relative_to_config_dir`, `test_flags_override_report_config`, `test_report_flag_ignores_config_output`, `test_output_dir_alone_uses_config_formats`, `test_config_with_many_formats_and_no_output_is_config_error`, `test_many_config_formats_fail_before_any_worker_is_approved` |
+| T-107 | `gate` config key removed (unknown key, exit `2`); `--lenient-stdout` removed; example config has no `gate` key | [x] | AC-001-15, AC-001-11; `tests/test_config.py::test_gate_key_is_rejected_as_unknown`, `test_example_config_has_no_gate_key` |
+| T-108 | `--max-payload` on `run`, `gate`, `mutant`: positive integer bytes, default 16 MiB, capped at 1 GiB; oversize is `E_PROTOCOL` | [x] | AC-001-15, AC-001-11; `tests/test_cli.py::test_max_payload_makes_oversized_response_a_protocol_error`, `test_max_payload_must_be_a_positive_integer`, `test_max_payload_above_one_gib_is_rejected`; `tests/test_supervisor.py::test_max_payload_above_the_cap_is_rejected`, `test_oversize_line_is_protocol_error` |
+| T-109 | Stdout reader failure is reported as `E_PROTOCOL` for the request, never as a timeout | [x] | AC-001-11; `tests/test_supervisor.py::test_stdout_reader_failure_fails_the_request_by_name` |
+| T-110 | `parity explain` prints the comparator's blind spot (comparator, path, mask) | [x] | AC-001-05; `tests/test_explain.py::test_explain_shows_the_blind_spot`, `test_explain_blind_spot_names_masked_keys`, `test_render_case_shows_tolerance_and_mask` |
+| T-111 | `parity doctor --config` validates config and cases, checks each worker executable without spawning it; console-encoding line is informational | [x] | AC-001-12, AC-001-10; `tests/test_cli.py::test_doctor_with_valid_config_checks_workers`, `test_doctor_names_a_missing_executable`, `test_doctor_reports_bad_config_as_fail`, `test_doctor_console_encoding_is_informational` |
+| T-112 | Cross-OS byte-identical JSON report: CI uploads each OS's report; `cross-os-report` job runs `cmp` | [~] | AC-001-10; `.github/workflows/ci.yml`. Not yet run (pending the owner's push) |
+| T-113 | Demo passes `--yes` and still runs ten cases, selftest and the mutant green | [x] | AC-001-12; `scripts/demo.ps1` exit 0 (Windows). `demo.sh` on Linux not run |
+
+Open gaps not claimed done: AC-001-10 cross-OS CI run (T-112); AC-001-08 `taskkill` fallback; Linux behaviour of
+the executable resolver (T-101) until the next CI run; T-051, T-052, T-053, T-064, T-065, T-068, T-069, T-070.
 
 ## Phase P4 — Out of scope for SPEC-001
 

@@ -225,3 +225,39 @@ def test_tolerance_missing_path_diverges() -> None:
     assert "metrics.score" in difference.field
     assert "not found" in difference.field
     assert difference.actual is None
+
+
+def test_exact_honours_path() -> None:
+    case = make_case(path="a.b", expected=1)
+    assert compare_exact(case, {"a": {"b": 1}, "noise": 9}) is None
+    difference = compare_exact(case, {"a": {"b": 2}})
+    assert difference is not None
+    assert difference.field == "a.b"
+    assert difference.actual == 2
+
+
+def test_exact_path_not_found_is_a_divergence() -> None:
+    difference = compare_exact(make_case(path="a.b", expected=1), {"a": {}})
+    assert difference is not None
+    assert "path not found" in difference.field
+
+
+def test_exact_masks_the_value_at_path() -> None:
+    case = make_case(path="a", expected={"x": 1}, mask=("ts",))
+    assert compare_exact(case, {"a": {"x": 1, "ts": 99}, "ts": 5}) is None
+    difference = compare_exact(case, {"a": {"x": 2, "ts": 99}})
+    assert difference is not None
+    assert difference.actual == {"x": 2}
+
+
+def test_exact_path_to_a_masked_top_level_key_is_still_found() -> None:
+    case = make_case(path="a", expected=1, mask=("a",))
+    assert compare_exact(case, {"a": 1}) is None
+
+
+def test_tolerance_masks_the_value_at_path() -> None:
+    case = make_case(
+        compare="tolerance", tolerance=0.5, path="a", expected={"x": 1.0}, mask=("ts",)
+    )
+    assert compare_tolerance(case, {"a": {"x": 1.2, "ts": 99}}) is None
+    assert compare_tolerance(case, {"a": {"x": 2.0, "ts": 99}}) is not None

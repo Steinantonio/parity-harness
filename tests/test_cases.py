@@ -126,7 +126,7 @@ def test_string_fields_must_be_strings(tmp_path: Path, key: str, value: object) 
     _rejects(tmp_path, f"{key} must be a string", **{key: value}, **extra)
 
 
-@pytest.mark.parametrize("compare", ["exact", "json-subset", "none"])
+@pytest.mark.parametrize("compare", ["json-subset", "none"])
 def test_path_ignored_option_rejected(tmp_path: Path, compare: str) -> None:
     _rejects(tmp_path, "path is ignored", compare=compare, path="$.a")
 
@@ -278,3 +278,70 @@ def test_unreadable_cases_file_is_config_error(tmp_path: Path, monkeypatch: pyte
         load_cases(path)
     assert exc.value.code == ErrorCode.CONFIG
     assert "cases.json" in str(exc.value)
+
+
+def test_case_lines_for_the_example() -> None:
+    case_file = load_cases(EXAMPLE, default_compare="exact")
+    text = EXAMPLE.read_text(encoding="utf-8").splitlines()
+    assert case_file.cases[0].line == 6
+    for case in case_file.cases:
+        assert case.line is not None
+        assert f'"id": "{case.id}"' in text[case.line - 1]
+
+
+def test_case_line_skips_nested_id_keys_in_earlier_inputs(tmp_path: Path) -> None:
+    path = tmp_path / "cases.json"
+    path.write_text(
+        "{\n"
+        '  "schemaVersion": 1,\n'
+        '  "contractVersion": 1,\n'
+        '  "cases": [\n'
+        '    {"id": "first", "op": "o", "compare": "exact", "expected": 1,\n'
+        '     "input": {"id": "second"}},\n'
+        '    {"id": "second", "op": "o", "compare": "exact", "expected": 1,\n'
+        '     "input": 1}\n'
+        "  ]\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    loaded = load_cases(path)
+    assert [case.line for case in loaded.cases] == [5, 7]
+
+
+def test_exact_accepts_a_normal_path(tmp_path: Path) -> None:
+    loaded = _load(tmp_path, compare="exact", path="a.b")
+    assert loaded.cases[0].path == "a.b"
+    assert not loaded.cases[0].expects_error
+
+
+def test_error_case_loads(tmp_path: Path) -> None:
+    loaded = _load(tmp_path, compare="exact", path="error.code", expected="INVALID_ARGUMENT")
+    assert loaded.cases[0].expects_error
+
+
+@pytest.mark.parametrize("compare", ["json-subset", "none"])
+def test_path_still_rejected_on_json_subset_and_none(tmp_path: Path, compare: str) -> None:
+    _rejects(tmp_path, "path is ignored", compare=compare, path="a")
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"path": "error", "expected": "X"},
+        {"path": "error.message", "expected": "X"},
+        {"path": "error.code", "expected": "X", "compare": "json-subset"},
+        {"path": "error.code", "expected": "X", "compare": "ids"},
+        {"path": "error.code", "expected": ""},
+        {"path": "error.code", "expected": 3},
+        {"path": "error.code", "expected": "X", "mask": ["a"]},
+    ],
+)
+def test_invalid_error_case_declarations_are_config_errors(tmp_path: Path, extra: dict) -> None:
+    _rejects(tmp_path, "error case", **extra)
+
+
+def test_error_case_requires_expected(tmp_path: Path) -> None:
+    case = {"id": "c", "op": "o", "input": "x", "compare": "exact", "path": "error.code"}
+    with pytest.raises(ParityError) as exc:
+        _load(tmp_path, case=case)
+    assert exc.value.code == ErrorCode.CONFIG

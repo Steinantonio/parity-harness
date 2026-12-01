@@ -19,6 +19,3 @@ cases:
 
 report:
   formats: [text]
-
-gate:
-  failOn: [version-mismatch, worker-error, divergence]

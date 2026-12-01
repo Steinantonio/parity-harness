@@ -4,7 +4,7 @@
 - **Owner:** architect
 - **Spec:** [`spec.md`](spec.md)
 - **ADRs:** 0001 (docs first), 0002 (worker protocol), 0003 (vectors/comparators), 0004 (report/CI)
-- **Last updated:** 2026-11-22
+- **Last updated:** 2026-11-30 (Phase 4 amendments, marked "amended 2026-11-30")
 
 ## 1. Architecture overview
 
@@ -81,14 +81,16 @@ cases:
 report:
   formats: [text]
   output: .parity/report
-
-gate:
-  failOn: [version-mismatch, worker-error, divergence]
 ```
 
 Rules:
 
 - `workers[].id` is unique, `^[a-z][a-z0-9-]*$`.
+- `report.formats` and `report.output` apply only when neither `--report` nor `--output-dir` is given. `output`
+  resolves relative to the config file. An effective multi-format plan without an output directory is `E_CONFIG`
+  (exit `2`) before any worker starts (amended 2026-11-30).
+- The top-level `gate` key was removed; it is an unknown key (exit `2`). `gate.failOn` is not part of V1
+  (amended 2026-11-30; owner decision 2026-11-29).
 - `command` is an argv array, never a shell string. This avoids quoting bugs and makes the executed command
   printable.
 - `timeout` accepts `500ms`, `30s`, `5m`; default `30s`.
@@ -135,7 +137,14 @@ Rules:
 - The harness waits for a response before sending the next request.
 - A response that is not valid JSON, or has an unknown `id`, is a protocol error (exit `2`).
 - The harness never sends a request the worker did not advertise in `capabilities`.
-- A worker that writes to stdout outside the protocol is a protocol error unless `--lenient-stdout` is set.
+- A worker that writes to stdout outside the protocol is a protocol error. There is no `--lenient-stdout`
+  escape hatch in V1 (amended 2026-11-30).
+- Stdout is read as bytes; one line is capped by `--max-payload` (bytes, default 16 MiB; at most 1 GiB) on
+  `run`, `gate` and `mutant` (amended 2026-11-30).
+- Worker commands are printed before spawning (id, argv, cwd, resolved `executable:` or `NOT FOUND`, and every
+  `env` override). The executable is resolved from the worker `cwd` (paths with a separator) or the worker's
+  effective `PATH` (bare names), never from the harness cwd, and that resolved path is what is spawned. `doctor`
+  uses the same resolver (amended 2026-11-30).
 
 ## 5. Case schema (v0.1)
 

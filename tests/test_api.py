@@ -9,7 +9,7 @@ from fakes import FakeWorker, case_file
 from parity_harness.api import run
 from parity_harness.cases import Case, CaseFile, load_cases
 from parity_harness.config import load_config
-from parity_harness.errors import ErrorCode, ParityError
+from parity_harness.errors import ErrorCode, ParityError, WorkerErrorReply
 from parity_harness.fingerprint import cases_fingerprint
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -179,3 +179,94 @@ def test_cases_hash_uses_the_case_file_contract_version() -> None:
     report = run(config, case_file(cases, contract_version=2), [FakeWorker()])
     assert report.error_code == ErrorCode.VERSION.value
     assert report.cases_hash == cases_fingerprint(2, cases)
+
+
+def _error_case(case_id: str = "err", code: str = "INVALID_ARGUMENT") -> Case:
+    return Case(
+        id=case_id,
+        op="tokenize",
+        input=None,
+        expected=code,
+        compare="exact",
+        path="error.code",
+    )
+
+
+def _reply(code: str, message: str = "m") -> WorkerErrorReply:
+    return WorkerErrorReply(
+        ErrorCode.WORKER, f"failed: {code}: {message}", reply_code=code, reply_message=message
+    )
+
+
+def test_error_case_matches_when_code_equals_and_message_differs() -> None:
+    config, _ = load()
+    worker = FakeWorker(outputs={"err": _reply("INVALID_ARGUMENT", "another wording")})
+    report = run(config, case_file([_error_case()]), [worker])
+    assert report.ok
+    assert report.comparisons[0].status == "matched"
+
+
+def test_error_case_diverges_on_a_different_code() -> None:
+    config, _ = load()
+    worker = FakeWorker(outputs={"err": _reply("OTHER")})
+    report = run(config, case_file([_error_case()]), [worker])
+    assert report.exit_code == 1
+    difference = report.comparisons[0].difference
+    assert difference is not None
+    assert (difference.field, difference.expected, difference.actual) == (
+        "error.code",
+        "INVALID_ARGUMENT",
+        "OTHER",
+    )
+
+
+def test_error_case_diverges_when_the_worker_returns_a_result() -> None:
+    config, _ = load()
+    report = run(config, case_file([_error_case()]), [FakeWorker(outputs={"err": "fine"})])
+    assert report.exit_code == 1
+    difference = report.comparisons[0].difference
+    assert difference is not None
+    assert difference.field.startswith("error.code")
+    assert "result instead of an error" in difference.field
+    assert difference.expected == "INVALID_ARGUMENT"
+    assert difference.actual == "fine"
+    report.to_json()
+
+
+def test_non_error_case_with_ok_false_is_worker_error_naming_the_code() -> None:
+    config, _ = load()
+    case = Case(id="plain", op="tokenize", input="x", expected=["x"], compare="exact")
+    report = run(config, case_file([case]), [FakeWorker(outputs={"plain": _reply("E_BOOM")})])
+    assert report.exit_code == 2
+    assert report.comparisons[0].status == "error"
+    assert "E_BOOM" in (report.comparisons[0].error or "")
+
+
+def test_fail_fast_finishes_the_case_on_every_worker() -> None:
+    config, _ = load()
+    cases = [
+        Case(id="one", op="t", input="x", expected=["x"], compare="exact"),
+        Case(id="two", op="t", input="y", expected=["y"], compare="exact"),
+    ]
+    first = FakeWorker("a", outputs={"one": ["bad"]})
+    second = FakeWorker("b", outputs={"one": ["worse"]})
+    report = run(config, case_file(cases), [first, second], fail_fast=True)
+    assert [(c.case_id, c.worker_id, c.status) for c in report.comparisons] == [
+        ("one", "a", "diverged"),
+        ("one", "b", "diverged"),
+    ]
+    assert first.calls == ["one"]
+    assert second.calls == ["one"]
+
+
+def test_fail_fast_stops_before_the_next_case_after_an_error() -> None:
+    config, _ = load()
+    cases = [
+        Case(id="one", op="t", input="x", expected=["x"], compare="exact"),
+        Case(id="two", op="t", input="y", expected=["y"], compare="exact"),
+    ]
+    bad = FakeWorker("a", outputs={"one": ParityError(ErrorCode.WORKER, "boom")})
+    good = FakeWorker("b")
+    report = run(config, case_file(cases), [bad, good], fail_fast=True)
+    assert [(c.worker_id, c.status) for c in report.comparisons] == [("a", "error"), ("b", "matched")]
+    assert good.calls == ["one"]

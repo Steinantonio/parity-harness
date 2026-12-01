@@ -47,7 +47,7 @@ def test_init_then_run_is_green(
     assert main(["init", str(target)]) == 0
     capsys.readouterr()
 
-    code = main(["run", "--config", str(target / "parity.yaml")])
+    code = main(["run", "--config", str(target / "parity.yaml"), "--yes"])
     out = capsys.readouterr().out
 
     assert code == 0

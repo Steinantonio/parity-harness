@@ -7,7 +7,7 @@ from fakes import FakeWorker, case_file
 
 from parity_harness.cases import Case, CaseFile, load_cases
 from parity_harness.config import load_config
-from parity_harness.errors import ErrorCode, ParityError
+from parity_harness.errors import ErrorCode, ParityError, WorkerErrorReply
 from parity_harness.mutant import MUTATIONS, MutantResult, check_mutant
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -190,3 +190,19 @@ def test_cases_version_mismatch_is_exit_three() -> None:
 def test_other_errors_stay_exit_two() -> None:
     result = MutantResult("w", changed=False, detected=False, divergences=0, error="x")
     assert result.exit_code == 2
+
+
+def test_error_case_in_the_suite_does_not_break_the_mutant_check() -> None:
+    config, cases = load()
+    error_case = Case(
+        id="err", op="tokenize", input=None, expected="BAD", compare="exact", path="error.code"
+    )
+    reply = WorkerErrorReply(ErrorCode.WORKER, "failed", reply_code="BAD", reply_message="x")
+    worker = FakeWorker(outputs={"err": reply})
+    results = check_mutant(
+        config, case_file([*cases, error_case]), [worker], mutation="lower-vs-invariant"
+    )
+    assert results[0].error is None
+    assert results[0].changed
+    assert results[0].detected
+    assert results[0].exit_code == 0
