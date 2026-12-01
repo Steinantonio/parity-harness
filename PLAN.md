@@ -83,6 +83,6 @@ exit 0 on Windows. Library API change: `run(config, case_file, workers)` and
 ## Later phases
 
 2. Supervisor and robustness — done (see Phase 2 above).
-3. Owner pushes; fix what Linux CI reports.
+3. First CI run — done: run 46556566631 (2026-12-01) green on ubuntu-latest and windows-latest; no fix needed.
 4. Spec alignment per the decisions above; traceability with no unproven `done`.
 5. Property tests, mutation score ≥ 80%, 100 repeated runs, PyPI.

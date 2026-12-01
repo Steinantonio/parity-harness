@@ -38,7 +38,7 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 | T-020 | Create package skeleton and `parity` entry point | [x] | `pyproject.toml`, `src/parity_harness/` |
 | T-021 | Config loader with strict unknown-key rejection | [x] | `config.py`, `tests/test_config.py` |
 | T-022 | Case loader with schema validation | [x] | `cases.py`, `tests/test_cases.py` |
-| T-023 | Worker supervisor: spawn, NDJSON, order, timeout, kill tree | [~] | `supervisor.py`, `tests/test_supervisor.py`; reason: POSIX unverified (process-group kill and Linux pending the first CI run). Windows: orphan grandchild 12.3s → 1.3s for a 1s timeout (AC-001-08) |
+| T-023 | Worker supervisor: spawn, NDJSON, order, timeout, kill tree | [x] | `supervisor.py`, `tests/test_supervisor.py`; Windows local and Linux/Windows CI 2026-12-01 (run 46556566631). Orphan grandchild 12.3s → 1.3s for a 1s timeout (AC-001-08). `taskkill` fallback untested |
 | T-024 | `describe`/`run` protocol client | [x] | `supervisor.py`, `tests/test_supervisor.py` |
 | T-025 | Python demo worker (tokenize/search) | [x] | `examples/tokenizer/workers/python/worker.py` |
 | T-026 | Node demo worker (tokenize/search) | [x] | `examples/tokenizer/workers/node/worker.mjs` |
@@ -76,12 +76,12 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 |---|---|---|---|
 | T-060 | `parity mutant` with declared mutations | [x] | `mutant.py` (5 mutations), `tests/test_mutant.py` |
 | T-061 | Mutant fixtures for every comparator | [x] | `tests/test_mutant.py` (exact, ids, json-subset, tolerance) |
-| T-062 | Demo scripts (`demo.ps1`, `demo.sh`) with dependency bootstrap | [~] | Windows end-to-end passed; true Linux run pending |
-| T-063 | CI workflow: python, node, dotnet, cross-platform | [~] | Windows/Linux matrix and develop trigger configured; Actions run pending; .NET worker deferred |
+| T-062 | Demo scripts (`demo.ps1`, `demo.sh`) with dependency bootstrap | [x] | Windows local; `demo.sh` on ubuntu-latest and `demo.ps1` on windows-latest green in CI run 46556566631 |
+| T-063 | CI workflow: python, node, dotnet, cross-platform | [x] | First Actions run 46556566631 green on ubuntu-latest and windows-latest (2026-12-01); .NET worker deferred |
 | T-064 | Benchmark: 100 cases × 3 workers | [ ] | NFR |
 | T-065 | Release checklist and evidence log | [ ] | all |
 | T-066 | `--non-interactive`, `--no-color`, `--quiet`, `--output-dir` | [ ] | AC-001-06 |
-| T-067 | JUnit/SARIF schema validation in CI | [~] | vendored schemas + local tests pass; first Actions run pending |
+| T-067 | JUnit/SARIF schema validation in CI | [x] | vendored schemas; schema step green on both OSes in CI run 46556566631 |
 | T-068 | No-flaky: 100 repeated runs, no retry | [ ] | NFR |
 | T-069 | Public library API docs and example | [ ] | AC-001-14 |
 | T-070 | PyPI package and five-minute quick start | [ ] | AC-001-12 |
@@ -114,14 +114,14 @@ Full suite: `python -m pytest -q -o addopts=` → `239 passed in 14.48s`. `pytho
 |---|---|---|---|
 | T-090 | Byte framing: one stdout line at most 16 MiB, strict UTF-8, strict JSON (`NaN`/`Infinity` rejected) | [x] | AC-001-11; `tests/test_supervisor.py::test_invalid_utf8_is_protocol_error`, `test_oversize_line_is_protocol_error`, `test_non_finite_and_lone_surrogate_are_protocol_errors`; `tests/test_cases.py::test_non_standard_json_constants_are_config_errors`, `test_non_finite_and_lone_surrogate_in_cases_are_config_errors`, `test_non_utf8_cases_file_is_config_error` |
 | T-091 | Strict response shape: `id`, bool `ok`, `error` object with string `code`, `describe` fields, int `contractVersion` | [x] | AC-001-11; `tests/test_supervisor.py::test_invalid_response_shape_is_protocol_error`, `test_invalid_contract_version_is_protocol_error`, `test_worker_level_error_is_not_fatal`, `test_unsolicited_output_is_attributed_to_previous_request`, `test_restart_with_changed_name_is_protocol_error` |
-| T-092 | Process tree: Windows Job Object and POSIX process group kill on timeout and close; `close()` never blocks on an orphan pipe | [x] Windows; POSIX see T-023 | AC-001-08; `tests/test_supervisor.py::test_timeout_kills_worker`, `test_orphan_grandchild_is_killed_within_timeout`, `test_unread_stdin_with_large_input_times_out` |
+| T-092 | Process tree: Windows Job Object and POSIX process group kill on timeout and close; `close()` never blocks on an orphan pipe | [x] | AC-001-08; `tests/test_supervisor.py::test_timeout_kills_worker`, `test_orphan_grandchild_is_killed_within_timeout`, `test_unread_stdin_with_large_input_times_out` |
 | T-093 | Restart policy: a fatal worker failure restarts the worker for the next case, `describe` re-checked, at most 3 restarts per run | [x] | AC-001-08; `tests/test_supervisor.py::test_timeout_restarts_worker_and_redescribes`, `test_restart_with_changed_contract_version_is_protocol_error`, `test_worker_is_abandoned_after_max_restarts` |
 | T-094 | Bounded stderr tail: ANSI stripped, 8 KiB reads, 500 chars per entry, identical across runs | [x] | AC-001-08; `tests/test_supervisor.py::test_ansi_sequences_are_stripped_from_hint`, `test_huge_stderr_without_newline_is_bounded`, `test_stderr_hint_is_identical_across_runs` |
 | T-095 | Config types checked; timeouts capped at 24h; non-UTF-8, unreadable or too-deep config/cases files are `E_CONFIG`; missing worker cwd is `E_CONFIG` | [x] | AC-001-15; `tests/test_config.py::test_bad_value_types_are_config_errors`, `test_cli_bad_value_types_exit_two_without_traceback`, `test_timeout_at_cap_is_accepted`, `test_non_utf8_config_is_config_error`, `test_deeply_nested_config_is_config_error`; `tests/test_cases.py::test_unreadable_cases_file_is_config_error`, `test_deeply_nested_cases_file_is_config_error`; `tests/test_supervisor.py::test_cwd_that_does_not_exist_is_config_error` |
 | T-096 | CLI catch-all: unexpected exception is `E_INTERNAL`, exit `4` | [x] | AC-001-15; `tests/test_cli.py::test_unexpected_exception_exits_four_as_internal_error` |
 | T-097 | Report sanitizing: ANSI-free stderr tail, XML-invalid characters escaped as `\xNN` in JUnit, `allow_nan=False` in JSON/SARIF | [x] | AC-001-06; `tests/test_report.py::test_junit_replaces_xml_invalid_characters`; `tests/test_report_schema.py::test_junit_with_control_characters_validates_against_schema`; `tests/test_cli.py::test_nan_in_report_difference_is_rejected` |
 
-Not claimed done: POSIX process-group kill, the `taskkill` fallback and Linux overall (T-023, T-063, T-067).
+Linux verified in CI run 46556566631 (2026-12-01). Not claimed done: the `taskkill` fallback when the Job Object fails.
 Windows only, pending the first GitHub Actions run.
 
 ## Phase P4 — Out of scope for SPEC-001
