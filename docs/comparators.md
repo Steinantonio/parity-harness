@@ -10,7 +10,8 @@ comparator, its blind spot and the mutant that proves it can fail.
 **Semantics:** extract a list of identifiers from the output with `path`, compare the lists element by
 element, in order. The identifier is a string; the harness does not parse it. A `path` segment missing from
 the output is a divergence: the field is `<path> (path not found)` and the actual value is `null`, even when
-the expectation is `null`. A present `null` still matches `null`. `path` is accepted with `ids`, `exact` and
+the expectation is `null`. A plain segment applied to a list is also path not found: only an explicit `name[]` segment
+projects over a list, and the next plain segment then reads each element (`results[].docId`). A present `null` still matches `null`. `path` is accepted with `ids`, `exact` and
 `tolerance` (amended 2026-11-30; `exact` was `ids` and `tolerance` only).
 
 ```json
@@ -75,7 +76,9 @@ citation field passes. The comparator is for "these fields must match", not "the
 **Semantics:** numeric values compare within `tolerance` (absolute difference). Non-numeric values compare
 exactly. Nested structures are traversed; every numeric leaf is checked. `path` selects a sub-value when the
 claim is about one field; a missing `path` segment is a divergence (see `ids`). A boolean is not a number,
-and `NaN` never matches. `tolerance` is accepted only with `compare: tolerance`.
+and `NaN` never matches. Objects must have the same keys: an unexpected key in the output is a divergence
+(field `<path> (unexpected key)`), as under `exact`; use `mask` for volatile keys. `tolerance` is accepted only
+with `compare: tolerance`.
 
 ```json
 {
@@ -189,7 +192,9 @@ are genuinely not part of the contract. Nested masking is not in V1.
    `tolerance` only with `tolerance`; `expected` is rejected with `compare: none`. An empty `path` is
    rejected. Non-string `compare`, `status` or `source` values are config errors, not crashes.
 7. Types are strict: a boolean never equals a number in any comparator; `NaN` never matches.
-8. A missing `path` segment in the output is a divergence (`<path> (path not found)`, actual `null`).
+8. A missing `path` segment in the output is a divergence (`<path> (path not found)`, actual `null`). A plain segment
+   applied to a list is a missing segment unless the previous segment was an explicit `name[]`; `name[]` on an
+   empty list is a valid empty projection.
 9. A case with status `skipped` or `known-divergence` requires a non-empty `reason`; `reason` is rejected on
    `active` cases. A run that executes zero cases is a config error (exit `2`).
 

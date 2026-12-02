@@ -1,0 +1,1459 @@
+[
+  {
+    "name": "exact/true-vs-1",
+    "case": {
+      "compare": "exact",
+      "expected": true
+    },
+    "actual": 1,
+    "expect": "diverge",
+    "why": "bool is never a number"
+  },
+  {
+    "name": "exact/1-vs-true",
+    "case": {
+      "compare": "exact",
+      "expected": 1
+    },
+    "actual": true,
+    "expect": "diverge",
+    "why": "bool is never a number (reversed)"
+  },
+  {
+    "name": "exact/0-vs-false",
+    "case": {
+      "compare": "exact",
+      "expected": 0
+    },
+    "actual": false,
+    "expect": "diverge",
+    "why": "bool is never a number"
+  },
+  {
+    "name": "exact/1-vs-1.0",
+    "case": {
+      "compare": "exact",
+      "expected": 1
+    },
+    "actual": 1.0,
+    "expect": "match",
+    "why": "numbers compare by value"
+  },
+  {
+    "name": "exact/negative-zero",
+    "case": {
+      "compare": "exact",
+      "expected": 0
+    },
+    "actual": -0.0,
+    "expect": "match",
+    "why": "-0.0 equals 0 by value"
+  },
+  {
+    "name": "exact/float-rounding",
+    "case": {
+      "compare": "exact",
+      "expected": 0.3
+    },
+    "actual": 0.30000000000000004,
+    "expect": "diverge",
+    "why": "exact has no implicit tolerance"
+  },
+  {
+    "name": "exact/nfc-vs-nfd",
+    "case": {
+      "compare": "exact",
+      "expected": "\u00e9"
+    },
+    "actual": "e\u0301",
+    "expect": "match",
+    "why": "strings are NFC-normalized"
+  },
+  {
+    "name": "exact/nfd-vs-nfc",
+    "case": {
+      "compare": "exact",
+      "expected": "e\u0301"
+    },
+    "actual": "\u00e9",
+    "expect": "match",
+    "why": "strings are NFC-normalized (reversed)"
+  },
+  {
+    "name": "exact/nfd-nested",
+    "case": {
+      "compare": "exact",
+      "expected": [
+        "e\u0301",
+        {
+          "k": "a\u030a"
+        }
+      ]
+    },
+    "actual": [
+      "\u00e9",
+      {
+        "k": "\u00e5"
+      }
+    ],
+    "expect": "match",
+    "why": "normalization applies at depth"
+  },
+  {
+    "name": "exact/case-differs",
+    "case": {
+      "compare": "exact",
+      "expected": "a"
+    },
+    "actual": "A",
+    "expect": "diverge",
+    "why": "no case folding"
+  },
+  {
+    "name": "exact/extra-key-under-exact",
+    "case": {
+      "compare": "exact",
+      "expected": {
+        "a": 1
+      }
+    },
+    "actual": {
+      "a": 1,
+      "b": 2
+    },
+    "expect": "diverge",
+    "why": "exact rejects extra actual keys"
+  },
+  {
+    "name": "exact/missing-key",
+    "case": {
+      "compare": "exact",
+      "expected": {
+        "a": 1,
+        "b": 2
+      }
+    },
+    "actual": {
+      "a": 1
+    },
+    "expect": "diverge",
+    "why": "missing key diverges"
+  },
+  {
+    "name": "exact/key-order",
+    "case": {
+      "compare": "exact",
+      "expected": {
+        "a": 1,
+        "b": 2
+      }
+    },
+    "actual": {
+      "b": 2,
+      "a": 1
+    },
+    "expect": "match",
+    "why": "dict key order is irrelevant"
+  },
+  {
+    "name": "exact/array-order",
+    "case": {
+      "compare": "exact",
+      "expected": [
+        1,
+        2,
+        3
+      ]
+    },
+    "actual": [
+      3,
+      2,
+      1
+    ],
+    "expect": "diverge",
+    "why": "arrays are ordered"
+  },
+  {
+    "name": "exact/array-length",
+    "case": {
+      "compare": "exact",
+      "expected": [
+        1
+      ]
+    },
+    "actual": [
+      1,
+      1
+    ],
+    "expect": "diverge",
+    "why": "array lengths must agree"
+  },
+  {
+    "name": "exact/null-vs-missing-key",
+    "case": {
+      "compare": "exact",
+      "expected": {
+        "a": null
+      }
+    },
+    "actual": {},
+    "expect": "diverge",
+    "why": "null present is not the same as absent"
+  },
+  {
+    "name": "exact/empty-list-vs-null",
+    "case": {
+      "compare": "exact",
+      "expected": []
+    },
+    "actual": null,
+    "expect": "diverge",
+    "why": "empty list is not null"
+  },
+  {
+    "name": "exact/empty-list-vs-empty-object",
+    "case": {
+      "compare": "exact",
+      "expected": []
+    },
+    "actual": {},
+    "expect": "diverge",
+    "why": "list is not object"
+  },
+  {
+    "name": "exact/string-vs-number",
+    "case": {
+      "compare": "exact",
+      "expected": "1"
+    },
+    "actual": 1,
+    "expect": "diverge",
+    "why": "no coercion between string and number"
+  },
+  {
+    "name": "exact/mask-top-level",
+    "case": {
+      "compare": "exact",
+      "expected": {
+        "a": 1
+      },
+      "mask": [
+        "ts"
+      ]
+    },
+    "actual": {
+      "a": 1,
+      "ts": 5
+    },
+    "expect": "match",
+    "why": "masked top-level key ignored"
+  },
+  {
+    "name": "exact/mask-nested-not-masked",
+    "case": {
+      "compare": "exact",
+      "expected": {
+        "a": {
+          "ts": 1
+        }
+      },
+      "mask": [
+        "ts"
+      ]
+    },
+    "actual": {
+      "a": {
+        "ts": 2
+      }
+    },
+    "expect": "diverge",
+    "why": "mask covers top-level keys only"
+  },
+  {
+    "name": "ids/same-order",
+    "case": {
+      "compare": "ids",
+      "expected": [
+        "a",
+        "b",
+        "c"
+      ],
+      "path": "ids"
+    },
+    "actual": {
+      "ids": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    "expect": "match",
+    "why": "identical ranking"
+  },
+  {
+    "name": "ids/swapped",
+    "case": {
+      "compare": "ids",
+      "expected": [
+        "a",
+        "b",
+        "c"
+      ],
+      "path": "ids"
+    },
+    "actual": {
+      "ids": [
+        "b",
+        "a",
+        "c"
+      ]
+    },
+    "expect": "diverge",
+    "why": "order matters"
+  },
+  {
+    "name": "ids/extra-id",
+    "case": {
+      "compare": "ids",
+      "expected": [
+        "a",
+        "b"
+      ],
+      "path": "ids"
+    },
+    "actual": {
+      "ids": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    "expect": "diverge",
+    "why": "extra id diverges"
+  },
+  {
+    "name": "ids/missing-id",
+    "case": {
+      "compare": "ids",
+      "expected": [
+        "a",
+        "b"
+      ],
+      "path": "ids"
+    },
+    "actual": {
+      "ids": [
+        "a"
+      ]
+    },
+    "expect": "diverge",
+    "why": "missing id diverges"
+  },
+  {
+    "name": "ids/empty-both",
+    "case": {
+      "compare": "ids",
+      "expected": [],
+      "path": "ids"
+    },
+    "actual": {
+      "ids": []
+    },
+    "expect": "match",
+    "why": "empty ranking matches empty"
+  },
+  {
+    "name": "ids/empty-vs-missing-path",
+    "case": {
+      "compare": "ids",
+      "expected": [],
+      "path": "ids"
+    },
+    "actual": {},
+    "expect": "diverge",
+    "why": "missing path is a divergence even when expected is empty"
+  },
+  {
+    "name": "ids/empty-vs-null",
+    "case": {
+      "compare": "ids",
+      "expected": [],
+      "path": "ids"
+    },
+    "actual": {
+      "ids": null
+    },
+    "expect": "diverge",
+    "why": "null is not an empty list"
+  },
+  {
+    "name": "ids/projection-match",
+    "case": {
+      "compare": "ids",
+      "expected": [
+        "x",
+        "y"
+      ],
+      "path": "results[].id"
+    },
+    "actual": {
+      "results": [
+        {
+          "id": "x",
+          "score": 0.9
+        },
+        {
+          "id": "y",
+          "score": 0.1
+        }
+      ]
+    },
+    "expect": "match",
+    "why": "results[].id projects ids in order"
+  },
+  {
+    "name": "ids/projection-reordered",
+    "case": {
+      "compare": "ids",
+      "expected": [
+        "x",
+        "y"
+      ],
+      "path": "results[].id"
+    },
+    "actual": {
+      "results": [
+        {
+          "id": "y",
+          "score": 0.9
+        },
+        {
+          "id": "x",
+          "score": 0.1
+        }
+      ]
+    },
+    "expect": "diverge",
+    "why": "order of projected ids matters"
+  },
+  {
+    "name": "ids/projection-item-without-id",
+    "case": {
+      "compare": "ids",
+      "expected": [
+        "x"
+      ],
+      "path": "results[].id"
+    },
+    "actual": {
+      "results": [
+        {
+          "id": "x"
+        },
+        {
+          "score": 1
+        }
+      ]
+    },
+    "expect": "diverge",
+    "why": "item lacking the key is a missing path"
+  },
+  {
+    "name": "ids/projection-not-a-list",
+    "case": {
+      "compare": "ids",
+      "expected": [
+        "x"
+      ],
+      "path": "results[].id"
+    },
+    "actual": {
+      "results": {
+        "id": "x"
+      }
+    },
+    "expect": "diverge",
+    "why": "results[] requires a list"
+  },
+  {
+    "name": "ids/duplicate-id",
+    "case": {
+      "compare": "ids",
+      "expected": [
+        "a",
+        "b"
+      ],
+      "path": "ids"
+    },
+    "actual": {
+      "ids": [
+        "a",
+        "a",
+        "b"
+      ]
+    },
+    "expect": "diverge",
+    "why": "duplicates are not collapsed"
+  },
+  {
+    "name": "ids/number-vs-string-ids",
+    "case": {
+      "compare": "ids",
+      "expected": [
+        1,
+        2
+      ],
+      "path": "ids"
+    },
+    "actual": {
+      "ids": [
+        "1",
+        "2"
+      ]
+    },
+    "expect": "diverge",
+    "why": "no coercion between id types"
+  },
+  {
+    "name": "ids/case-differs",
+    "case": {
+      "compare": "ids",
+      "expected": [
+        "a"
+      ],
+      "path": "ids"
+    },
+    "actual": {
+      "ids": [
+        "A"
+      ]
+    },
+    "expect": "diverge",
+    "why": "ids are case-sensitive"
+  },
+  {
+    "name": "ids/nfc-vs-nfd",
+    "case": {
+      "compare": "ids",
+      "expected": [
+        "\u00e9"
+      ],
+      "path": "ids"
+    },
+    "actual": {
+      "ids": [
+        "e\u0301"
+      ]
+    },
+    "expect": "match",
+    "why": "ids are NFC-normalized"
+  },
+  {
+    "name": "ids/no-path-top-level",
+    "case": {
+      "compare": "ids",
+      "expected": [
+        "a"
+      ]
+    },
+    "actual": [
+      "a"
+    ],
+    "expect": "match",
+    "why": "without path the whole output is the list"
+  },
+  {
+    "name": "json-subset/extra-key",
+    "case": {
+      "compare": "json-subset",
+      "expected": {
+        "a": 1
+      }
+    },
+    "actual": {
+      "a": 1,
+      "b": 2
+    },
+    "expect": "match",
+    "why": "extra actual keys are ignored"
+  },
+  {
+    "name": "json-subset/nested-extra-key",
+    "case": {
+      "compare": "json-subset",
+      "expected": {
+        "a": {
+          "b": 1
+        }
+      }
+    },
+    "actual": {
+      "a": {
+        "b": 1,
+        "c": 2
+      },
+      "d": 3
+    },
+    "expect": "match",
+    "why": "extra keys ignored at depth"
+  },
+  {
+    "name": "json-subset/missing-key",
+    "case": {
+      "compare": "json-subset",
+      "expected": {
+        "a": 1,
+        "b": 2
+      }
+    },
+    "actual": {
+      "a": 1
+    },
+    "expect": "diverge",
+    "why": "every expected key must be present"
+  },
+  {
+    "name": "json-subset/null-vs-missing",
+    "case": {
+      "compare": "json-subset",
+      "expected": {
+        "a": null
+      }
+    },
+    "actual": {},
+    "expect": "diverge",
+    "why": "null present is not absent"
+  },
+  {
+    "name": "json-subset/null-present",
+    "case": {
+      "compare": "json-subset",
+      "expected": {
+        "a": null
+      }
+    },
+    "actual": {
+      "a": null,
+      "b": 1
+    },
+    "expect": "match",
+    "why": "null present matches"
+  },
+  {
+    "name": "json-subset/empty-list-vs-missing",
+    "case": {
+      "compare": "json-subset",
+      "expected": {
+        "a": []
+      }
+    },
+    "actual": {},
+    "expect": "diverge",
+    "why": "empty list is not absent"
+  },
+  {
+    "name": "json-subset/empty-list-both",
+    "case": {
+      "compare": "json-subset",
+      "expected": {
+        "a": []
+      }
+    },
+    "actual": {
+      "a": [],
+      "b": 1
+    },
+    "expect": "match",
+    "why": "empty lists match"
+  },
+  {
+    "name": "json-subset/array-longer",
+    "case": {
+      "compare": "json-subset",
+      "expected": {
+        "a": [
+          1,
+          2
+        ]
+      }
+    },
+    "actual": {
+      "a": [
+        1,
+        2,
+        3
+      ]
+    },
+    "expect": "diverge",
+    "why": "arrays need the same length"
+  },
+  {
+    "name": "json-subset/array-element-extra-key",
+    "case": {
+      "compare": "json-subset",
+      "expected": {
+        "a": [
+          {
+            "x": 1
+          }
+        ]
+      }
+    },
+    "actual": {
+      "a": [
+        {
+          "x": 1,
+          "y": 2
+        }
+      ]
+    },
+    "expect": "match",
+    "why": "elements are compared as subsets"
+  },
+  {
+    "name": "json-subset/array-order",
+    "case": {
+      "compare": "json-subset",
+      "expected": {
+        "a": [
+          1,
+          2
+        ]
+      }
+    },
+    "actual": {
+      "a": [
+        2,
+        1
+      ]
+    },
+    "expect": "diverge",
+    "why": "arrays are ordered"
+  },
+  {
+    "name": "json-subset/bool-vs-int",
+    "case": {
+      "compare": "json-subset",
+      "expected": {
+        "a": true
+      }
+    },
+    "actual": {
+      "a": 1
+    },
+    "expect": "diverge",
+    "why": "bool is never a number"
+  },
+  {
+    "name": "json-subset/int-vs-float",
+    "case": {
+      "compare": "json-subset",
+      "expected": {
+        "a": 1
+      }
+    },
+    "actual": {
+      "a": 1.0,
+      "b": 0
+    },
+    "expect": "match",
+    "why": "numbers compare by value"
+  },
+  {
+    "name": "json-subset/nfc-vs-nfd",
+    "case": {
+      "compare": "json-subset",
+      "expected": {
+        "a": "\u00e9"
+      }
+    },
+    "actual": {
+      "a": "e\u0301"
+    },
+    "expect": "match",
+    "why": "strings are NFC-normalized"
+  },
+  {
+    "name": "json-subset/object-vs-list",
+    "case": {
+      "compare": "json-subset",
+      "expected": {
+        "a": {}
+      }
+    },
+    "actual": {
+      "a": []
+    },
+    "expect": "diverge",
+    "why": "object is not list"
+  },
+  {
+    "name": "json-subset/empty-object-matches-any-object",
+    "case": {
+      "compare": "json-subset",
+      "expected": {}
+    },
+    "actual": {
+      "a": 1
+    },
+    "expect": "match",
+    "why": "empty expected object is a subset of any object"
+  },
+  {
+    "name": "json-subset/masked-expected-key",
+    "case": {
+      "compare": "json-subset",
+      "expected": {
+        "a": 1,
+        "ts": 9
+      },
+      "mask": [
+        "ts"
+      ]
+    },
+    "actual": {
+      "a": 1
+    },
+    "expect": "match",
+    "why": "mask removes the key from expected too"
+  },
+  {
+    "name": "json-subset/actual-not-object",
+    "case": {
+      "compare": "json-subset",
+      "expected": {
+        "a": 1
+      }
+    },
+    "actual": [
+      1
+    ],
+    "expect": "diverge",
+    "why": "type mismatch at root"
+  },
+  {
+    "name": "json-subset/scalar-differs",
+    "case": {
+      "compare": "json-subset",
+      "expected": {
+        "a": "x"
+      }
+    },
+    "actual": {
+      "a": "y"
+    },
+    "expect": "diverge",
+    "why": "scalar mismatch"
+  },
+  {
+    "name": "tolerance/boundary-equal-to-tol",
+    "case": {
+      "compare": "tolerance",
+      "expected": 1.0,
+      "tolerance": 0.5
+    },
+    "actual": 1.5,
+    "expect": "match",
+    "why": "difference exactly equal to tol passes"
+  },
+  {
+    "name": "tolerance/boundary-negative",
+    "case": {
+      "compare": "tolerance",
+      "expected": 1.0,
+      "tolerance": 0.5
+    },
+    "actual": 0.5,
+    "expect": "match",
+    "why": "negative difference exactly equal to tol passes"
+  },
+  {
+    "name": "tolerance/just-beyond",
+    "case": {
+      "compare": "tolerance",
+      "expected": 1.0,
+      "tolerance": 0.5
+    },
+    "actual": 1.75,
+    "expect": "diverge",
+    "why": "difference larger than tol fails"
+  },
+  {
+    "name": "tolerance/within-negative",
+    "case": {
+      "compare": "tolerance",
+      "expected": 1.0,
+      "tolerance": 0.5
+    },
+    "actual": 0.75,
+    "expect": "match",
+    "why": "within tol below expected"
+  },
+  {
+    "name": "tolerance/zero-tol-equal",
+    "case": {
+      "compare": "tolerance",
+      "expected": 0.25,
+      "tolerance": 0.0
+    },
+    "actual": 0.25,
+    "expect": "match",
+    "why": "tol 0 accepts identical numbers"
+  },
+  {
+    "name": "tolerance/zero-tol-differs",
+    "case": {
+      "compare": "tolerance",
+      "expected": 0.25,
+      "tolerance": 0.0
+    },
+    "actual": 0.5,
+    "expect": "diverge",
+    "why": "tol 0 rejects any difference"
+  },
+  {
+    "name": "tolerance/bool-vs-number",
+    "case": {
+      "compare": "tolerance",
+      "expected": true,
+      "tolerance": 10.0
+    },
+    "actual": 1,
+    "expect": "diverge",
+    "why": "bool is never a number even with a huge tol"
+  },
+  {
+    "name": "tolerance/number-vs-bool",
+    "case": {
+      "compare": "tolerance",
+      "expected": 1,
+      "tolerance": 10.0
+    },
+    "actual": true,
+    "expect": "diverge",
+    "why": "bool is never a number (reversed)"
+  },
+  {
+    "name": "tolerance/string-strict",
+    "case": {
+      "compare": "tolerance",
+      "expected": "a",
+      "tolerance": 100.0
+    },
+    "actual": "b",
+    "expect": "diverge",
+    "why": "non-numeric leaves are strict"
+  },
+  {
+    "name": "tolerance/int-vs-float",
+    "case": {
+      "compare": "tolerance",
+      "expected": 10,
+      "tolerance": 0.5
+    },
+    "actual": 10.4,
+    "expect": "match",
+    "why": "int and float compare numerically"
+  },
+  {
+    "name": "tolerance/nested-array",
+    "case": {
+      "compare": "tolerance",
+      "expected": [
+        1.0,
+        2.0
+      ],
+      "tolerance": 0.25
+    },
+    "actual": [
+      1.25,
+      1.75
+    ],
+    "expect": "match",
+    "why": "every numeric leaf is checked"
+  },
+  {
+    "name": "tolerance/nested-one-leaf-out",
+    "case": {
+      "compare": "tolerance",
+      "expected": [
+        1.0,
+        2.0
+      ],
+      "tolerance": 0.25
+    },
+    "actual": [
+      1.25,
+      2.5
+    ],
+    "expect": "diverge",
+    "why": "one leaf beyond tol fails the case"
+  },
+  {
+    "name": "tolerance/array-length",
+    "case": {
+      "compare": "tolerance",
+      "expected": [
+        1.0
+      ],
+      "tolerance": 0.5
+    },
+    "actual": [
+      1.0,
+      1.0
+    ],
+    "expect": "diverge",
+    "why": "array lengths must agree"
+  },
+  {
+    "name": "tolerance/null-vs-zero",
+    "case": {
+      "compare": "tolerance",
+      "expected": null,
+      "tolerance": 1.0
+    },
+    "actual": 0,
+    "expect": "diverge",
+    "why": "null is not a number"
+  },
+  {
+    "name": "tolerance/missing-key",
+    "case": {
+      "compare": "tolerance",
+      "expected": {
+        "a": 1.0
+      },
+      "tolerance": 0.5
+    },
+    "actual": {},
+    "expect": "diverge",
+    "why": "missing key diverges"
+  },
+  {
+    "name": "tolerance/path-scores",
+    "case": {
+      "compare": "tolerance",
+      "expected": [
+        0.5,
+        0.25
+      ],
+      "tolerance": 0.1,
+      "path": "scores"
+    },
+    "actual": {
+      "scores": [
+        0.5,
+        0.3
+      ],
+      "x": 1
+    },
+    "expect": "match",
+    "why": "path extracts the compared value"
+  },
+  {
+    "name": "tolerance/path-missing",
+    "case": {
+      "compare": "tolerance",
+      "expected": [
+        0.5
+      ],
+      "tolerance": 0.1,
+      "path": "scores"
+    },
+    "actual": {
+      "other": [
+        0.5
+      ]
+    },
+    "expect": "diverge",
+    "why": "missing path is a divergence"
+  },
+  {
+    "name": "tolerance/mask",
+    "case": {
+      "compare": "tolerance",
+      "expected": {
+        "a": 1.0
+      },
+      "tolerance": 0.1,
+      "mask": [
+        "ts"
+      ]
+    },
+    "actual": {
+      "a": 1.05,
+      "ts": 5
+    },
+    "expect": "match",
+    "why": "masked key ignored"
+  },
+  {
+    "name": "tolerance/nfc-vs-nfd",
+    "case": {
+      "compare": "tolerance",
+      "expected": [
+        "\u00e9"
+      ],
+      "tolerance": 0.0
+    },
+    "actual": [
+      "e\u0301"
+    ],
+    "expect": "match",
+    "why": "strings are NFC-normalized"
+  },
+  {
+    "name": "error-code/same-code",
+    "case": {
+      "compare": "exact",
+      "path": "error.code",
+      "expected": "NOT_FOUND"
+    },
+    "actual": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "x"
+      }
+    },
+    "expect": "match",
+    "why": "code equal"
+  },
+  {
+    "name": "error-code/different-code",
+    "case": {
+      "compare": "exact",
+      "path": "error.code",
+      "expected": "NOT_FOUND"
+    },
+    "actual": {
+      "error": {
+        "code": "INVALID"
+      }
+    },
+    "expect": "diverge",
+    "why": "code differs"
+  },
+  {
+    "name": "error-code/case-differs",
+    "case": {
+      "compare": "exact",
+      "path": "error.code",
+      "expected": "NOT_FOUND"
+    },
+    "actual": {
+      "error": {
+        "code": "not_found"
+      }
+    },
+    "expect": "diverge",
+    "why": "codes are case-sensitive"
+  },
+  {
+    "name": "error-code/success-instead-of-error",
+    "case": {
+      "compare": "exact",
+      "path": "error.code",
+      "expected": "NOT_FOUND"
+    },
+    "actual": {
+      "result": 1
+    },
+    "expect": "diverge",
+    "why": "no error object: path not found"
+  },
+  {
+    "name": "error-code/error-null",
+    "case": {
+      "compare": "exact",
+      "path": "error.code",
+      "expected": "NOT_FOUND"
+    },
+    "actual": {
+      "error": null
+    },
+    "expect": "diverge",
+    "why": "null error is not an error code"
+  },
+  {
+    "name": "error-code/code-null",
+    "case": {
+      "compare": "exact",
+      "path": "error.code",
+      "expected": "NOT_FOUND"
+    },
+    "actual": {
+      "error": {
+        "code": null
+      }
+    },
+    "expect": "diverge",
+    "why": "null code"
+  },
+  {
+    "name": "error-code/error-is-string",
+    "case": {
+      "compare": "exact",
+      "path": "error.code",
+      "expected": "NOT_FOUND"
+    },
+    "actual": {
+      "error": "NOT_FOUND"
+    },
+    "expect": "diverge",
+    "why": "error must be an object"
+  },
+  {
+    "name": "error-code/numeric-code",
+    "case": {
+      "compare": "exact",
+      "path": "error.code",
+      "expected": "404"
+    },
+    "actual": {
+      "error": {
+        "code": 404
+      }
+    },
+    "expect": "diverge",
+    "why": "no number/string coercion"
+  },
+  {
+    "name": "error-code/message-ignored",
+    "case": {
+      "compare": "exact",
+      "path": "error.code",
+      "expected": "NOT_FOUND"
+    },
+    "actual": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "different text"
+      }
+    },
+    "expect": "match",
+    "why": "error.message is never compared"
+  },
+  {
+    "name": "error-code/extra-error-fields-ignored",
+    "case": {
+      "compare": "exact",
+      "path": "error.code",
+      "expected": "NOT_FOUND"
+    },
+    "actual": {
+      "error": {
+        "code": "NOT_FOUND",
+        "details": {
+          "x": 1
+        }
+      }
+    },
+    "expect": "match",
+    "why": "only the code is extracted"
+  },
+  {
+    "name": "error-code/trailing-space",
+    "case": {
+      "compare": "exact",
+      "path": "error.code",
+      "expected": "NOT_FOUND"
+    },
+    "actual": {
+      "error": {
+        "code": "NOT_FOUND "
+      }
+    },
+    "expect": "diverge",
+    "why": "no trimming"
+  },
+  {
+    "name": "error-code/actual-null",
+    "case": {
+      "compare": "exact",
+      "path": "error.code",
+      "expected": "NOT_FOUND"
+    },
+    "actual": null,
+    "expect": "diverge",
+    "why": "null output"
+  },
+  {
+    "name": "error-code/actual-list",
+    "case": {
+      "compare": "exact",
+      "path": "error.code",
+      "expected": "NOT_FOUND"
+    },
+    "actual": [
+      {
+        "error": {
+          "code": "NOT_FOUND"
+        }
+      }
+    ],
+    "expect": "diverge",
+    "why": "list output"
+  },
+  {
+    "name": "error-code/code-object",
+    "case": {
+      "compare": "exact",
+      "path": "error.code",
+      "expected": "NOT_FOUND"
+    },
+    "actual": {
+      "error": {
+        "code": {
+          "v": "NOT_FOUND"
+        }
+      }
+    },
+    "expect": "diverge",
+    "why": "code must be a string"
+  },
+  {
+    "name": "error-code/top-level-code",
+    "case": {
+      "compare": "exact",
+      "path": "error.code",
+      "expected": "NOT_FOUND"
+    },
+    "actual": {
+      "code": "NOT_FOUND"
+    },
+    "expect": "diverge",
+    "why": "code must live under error"
+  },
+  {
+    "name": "error-code/nfc-vs-nfd",
+    "case": {
+      "compare": "exact",
+      "path": "error.code",
+      "expected": "CAF\u00c9"
+    },
+    "actual": {
+      "error": {
+        "code": "CAFE\u0301"
+      }
+    },
+    "expect": "match",
+    "why": "codes are NFC-normalized"
+  },
+  {
+    "name": "ids/path-plain-on-empty-list",
+    "case": {
+      "compare": "ids",
+      "path": "ids",
+      "expected": []
+    },
+    "actual": [],
+    "expect": "diverge",
+    "why": "a plain segment never projects over a list"
+  },
+  {
+    "name": "ids/path-plain-on-list-of-objects",
+    "case": {
+      "compare": "ids",
+      "path": "ids",
+      "expected": [
+        "a"
+      ]
+    },
+    "actual": [
+      {
+        "ids": "a"
+      }
+    ],
+    "expect": "diverge",
+    "why": "a plain segment never projects over a list"
+  },
+  {
+    "name": "ids/projection-on-empty-results",
+    "case": {
+      "compare": "ids",
+      "path": "results[].id",
+      "expected": []
+    },
+    "actual": {
+      "results": []
+    },
+    "expect": "match",
+    "why": "an explicit name[] projection of an empty list is a valid empty projection"
+  },
+  {
+    "name": "tolerance/unexpected-top-level-key",
+    "case": {
+      "compare": "tolerance",
+      "tolerance": 0.1,
+      "expected": {
+        "score": 1.0
+      }
+    },
+    "actual": {
+      "score": 1.0,
+      "extra": "x"
+    },
+    "expect": "diverge",
+    "why": "objects must have the same keys"
+  },
+  {
+    "name": "tolerance/unexpected-nested-key",
+    "case": {
+      "compare": "tolerance",
+      "tolerance": 0.1,
+      "expected": {
+        "o": {
+          "score": 1.0
+        }
+      }
+    },
+    "actual": {
+      "o": {
+        "score": 1.0,
+        "extra": "x"
+      }
+    },
+    "expect": "diverge",
+    "why": "nested objects must have the same keys"
+  },
+  {
+    "name": "tolerance/unexpected-key-masked",
+    "case": {
+      "compare": "tolerance",
+      "tolerance": 0.1,
+      "mask": [
+        "extra"
+      ],
+      "expected": {
+        "score": 1.0
+      }
+    },
+    "actual": {
+      "score": 1.05,
+      "extra": "x"
+    },
+    "expect": "match",
+    "why": "mask handles volatile keys"
+  },
+  {
+    "name": "ids/path-plain-after-projected-plain",
+    "case": {
+      "compare": "ids",
+      "path": "results[].a.b",
+      "expected": [
+        1
+      ]
+    },
+    "actual": {
+      "results": [
+        {
+          "a": {
+            "b": 1
+          }
+        }
+      ]
+    },
+    "expect": "diverge",
+    "why": "a projection is consumed by one plain segment; the next plain segment on the projected list is path not found"
+  }
+]

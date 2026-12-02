@@ -1,0 +1,67 @@
+name: stability
+
+on:
+  workflow_dispatch:
+    inputs:
+      iterations:
+        description: Number of stability iterations
+        type: number
+        default: 100
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  stability:
+    name: stability (${{ matrix.os }})
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[stability]')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Stability iterations
+        shell: bash
+        env:
+          ITERATIONS: ${{ inputs.iterations || '100' }}
+        run: |
+          if ! [[ "$ITERATIONS" =~ ^[1-9][0-9]*$ ]]; then
+            echo "iterations must be a positive integer, got: $ITERATIONS" >&2
+            exit 1
+          fi
+          python scripts/stability.py --iterations "$ITERATIONS" --no-low-priority
+      - name: Benchmark
+        run: python scripts/benchmark.py
+
+  mutation:
+    name: mutation
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[stability]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Mutation score
+        run: python scripts/mutation.py --threshold 80 --no-low-priority

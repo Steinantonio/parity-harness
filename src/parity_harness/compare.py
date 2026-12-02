@@ -48,6 +48,7 @@ def _extract_path(value: Any, path: str | None) -> Any:
     if path is None:
         return value
     current: Any = value
+    projecting = False
     for segment in path.split("."):
         if segment.endswith("[]"):
             key = segment[:-2]
@@ -57,7 +58,12 @@ def _extract_path(value: Any, path: str | None) -> Any:
             if not isinstance(items, list):
                 raise _PathNotFound(path)
             current = items
-        elif isinstance(current, list):
+            projecting = True
+            continue
+        if isinstance(current, list):
+            if not projecting:
+                raise _PathNotFound(path)
+            projecting = False
             projected = []
             for item in current:
                 if not isinstance(item, dict) or segment not in item:
@@ -151,7 +157,11 @@ def _subset_difference(
 def _tolerance_difference(
     expected: Any, actual: Any, tolerance: float, path: str
 ) -> tuple[str, Any, Any] | None:
-    """Numeric leaves compare within `tolerance`; everything else compares exactly."""
+    """Numeric leaves compare within `tolerance`; everything else compares exactly.
+
+    Objects must have the same keys: an unexpected key in the output is a
+    divergence, as under `exact` (use `mask` for volatile fields).
+    """
     if isinstance(expected, dict):
         if not isinstance(actual, dict):
             return (path or "value", expected, actual)
@@ -164,6 +174,10 @@ def _tolerance_difference(
             )
             if difference is not None:
                 return difference
+        unexpected = sorted(set(actual) - set(expected))
+        if unexpected:
+            key = unexpected[0]
+            return (f"{_join(path, key)} (unexpected key)", None, actual[key])
         return None
 
     if isinstance(expected, list):

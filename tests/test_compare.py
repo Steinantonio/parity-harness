@@ -261,3 +261,31 @@ def test_tolerance_masks_the_value_at_path() -> None:
     )
     assert compare_tolerance(case, {"a": {"x": 1.2, "ts": 99}}) is None
     assert compare_tolerance(case, {"a": {"x": 2.0, "ts": 99}}) is not None
+
+
+def test_tolerance_rejects_an_unexpected_key() -> None:
+    case = Case(
+        id="t",
+        op="o",
+        input=None,
+        expected={"score": 1.0},
+        compare="tolerance",
+        tolerance=0.1,
+    )
+    difference = compare_tolerance(case, {"score": 1.05, "extra": "x"})
+    assert difference is not None
+    assert difference.field == "extra (unexpected key)"
+    assert difference.actual == "x"
+
+
+def test_tolerance_mask_allows_a_volatile_key() -> None:
+    case = Case(
+        id="t",
+        op="o",
+        input=None,
+        expected={"score": 1.0},
+        compare="tolerance",
+        tolerance=0.1,
+        mask=("latencyMs",),
+    )
+    assert compare_tolerance(case, {"score": 1.05, "latencyMs": 12}) is None

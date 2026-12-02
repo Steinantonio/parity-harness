@@ -109,3 +109,14 @@ surface before the self-test and mutation score are in place.
   check, not of the comparator.
 - `parity explain <case>` prints the comparator's blind spot, built from comparator, `path` and `mask`.
 - Evidence: `docs/evidence/AC-001-05.md` (2026-11-30).
+
+## Amendment (2026-12-01) — path projection and tolerance keys
+
+Orchestrator decision, 2026-12-01; owner confirmation pending.
+
+- `tolerance` rejects unexpected object keys. The field is reported as `<path> (unexpected key)`. Use `mask` for
+  volatile keys.
+- A plain path segment projects over a list only directly after an explicit `name[]` segment. Otherwise a list at
+  that segment is a path-not-found divergence. This closes a false green: path `ids` on output `[]` matched
+  expected `[]`.
+- Evidence: `docs/evidence/AC-001-05.md` (Phase 5 section, 2026-12-01).

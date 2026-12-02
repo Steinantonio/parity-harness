@@ -9,7 +9,24 @@ description = "Prove that two or more implementations of the same contract agree
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
+authors = [{ name = "Antonio Stein" }]
+keywords = ["parity", "conformance", "differential-testing", "contract", "cross-language"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Testing",
+]
 dependencies = ["pyyaml>=6.0"]
+
+[project.urls]
+Homepage = "https://github.com/Steinantonio/parity-harness"
+Source = "https://github.com/Steinantonio/parity-harness"
+Issues = "https://github.com/Steinantonio/parity-harness/issues"
 
 [project.optional-dependencies]
 dev = [
@@ -17,6 +34,7 @@ dev = [
     "hypothesis>=6.0",
     "jsonschema>=4.22",
     "lxml>=5.0",
+    "cosmic-ray>=8.3",
 ]
 
 [project.scripts]

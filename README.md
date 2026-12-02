@@ -62,9 +62,13 @@ and every implementation is checked against the same external artifact.
   out-of-order, version mismatch).
 - Expose the same core as a library: `run()` returns a `Report`; the CLI is an adapter.
 
-Last verified in GitHub Actions on Linux and Windows (239 tests, selftest and the demo, run 46556566631, before
-the Phase 4 changes). Phase 4 was verified locally on Windows only: 311 tests, selftest 7/7, demo exit 0. Not yet:
-the Phase 4 CI run, the 100-run no-flaky check and the comparator mutation-score target.
+Last verified in GitHub Actions on Linux and Windows: run 46767512008 (2026-12-01, commit bdb727c), 311 tests,
+selftest, the demo and a byte-identical JSON report on both OSes.
+
+Phase 5 was verified locally on Windows only (2026-12-01): 441 tests, selftest 7/7, 13 property tests, 97 negative
+controls, comparator mutation score 97.4% (gated; the gate definition awaits owner confirmation), a 5-run stability
+sample and the 100 × 3 benchmark in 0.16 s. Not yet: the 100-run no-flaky check on CI, and the PyPI release (the
+package is built and checked; the owner publishes). See [`docs/release-checklist.md`](docs/release-checklist.md).
 
 ## Quick start
 
@@ -169,7 +173,7 @@ internals, and never trusts its output as an expectation.
 |---|---|---|
 | Research | Market study, competitive landscape, use cases | **published** |
 | v0.0 | Brief, constitution, spec, plan, ADRs, robustness, waves | **done** |
-| v0.1 | Robust CLI core: `run`, `gate`, `mutant`, `selftest`, `init`, `explain`, 4 comparators, `mask`, reports, library API, exit codes `0/1/2/3/4` | **in progress** — Phase 4 spec alignment done locally (2026-11-30); the Phase 4 GitHub Actions run, mutation score and 100-run check pending |
+| v0.1 | Robust CLI core: `run`, `gate`, `mutant`, `selftest`, `init`, `explain`, 4 comparators, `mask`, reports, library API, exit codes `0/1/2/3/4` | **in progress** — Phase 5 done locally (2026-12-01): property tests, negative controls, mutation gate, stability sample, benchmark, package check; the 100-run check on CI and the PyPI publish pending |
 | v0.2 | GitHub Action, native annotations, HTTP/MCP, `unordered-set`, parallel | planned |
 | v0.3 | Plugin API, `record`, `sequence`/`hash`, registry, docs site | planned |
 | v1.0 | Stable config schema, semver, external users | later |
@@ -194,6 +198,7 @@ internals, and never trusts its output as an expectation.
 | [`docs/traceability.md`](docs/traceability.md) | Requirement → criterion → evidence |
 | [`docs/methodology.md`](docs/methodology.md) | SDD + AI-DLS as practiced here |
 | [`docs/llm-role.md`](docs/llm-role.md) | Where an LLM fits — and where it must not |
+| [`docs/library.md`](docs/library.md) | The library API: `run()`, `Report`, case files, report formats and the mutant check |
 | [`docs/robustness.md`](docs/robustness.md) | The 10 invariants, error taxonomy and robust V1 cut |
 | [`docs/waves.md`](docs/waves.md) | Wave 0–6 scopes and exit criteria |
 | [`docs/use-cases.md`](docs/use-cases.md) | The situations V1 is for, and the signals that decide whether to continue |

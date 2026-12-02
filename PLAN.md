@@ -1,11 +1,84 @@
-# Active work — Phase 4: align the implementation with SPEC-001
+# Active work — Phase 5: v0.1 close-out
 
 ## Objective
 
-Phases 1-3 are done (false greens 73f6111, supervisor 61a7496, first green CI run 46556566631 on
-Linux and Windows). Phase 4 closes every gap between SPEC-001/constitution/ADRs and the code, using
-the owner decisions of 2026-11-29, so traceability has no unproven `done`. Then Phase 5 (property
-tests, mutation score, 100 repeated runs, PyPI). Agents never push; the owner does.
+Phases 1-4 are done and verified on Linux and Windows (CI run 46767512008, cross-OS report
+byte-identical). Phase 5 closes the v0.1 Definition of Done in specs/001-harness-core/tasks.md:
+property-based comparator tests (T-051), negative controls (T-053), mutation score ≥ 80% for the
+comparator core (T-052), 100 repeated runs with no retry (T-068), the 100 × 3 benchmark (T-064),
+library API docs (T-069), release checklist (T-065) and a publishable package (T-070). Agents never
+push and never publish; the owner does both.
+
+## Phase 5 decisions (2026-12-01)
+
+- Owner constraint: heavy repeated work must not load the owner's PC. The 100 repeated runs run in
+  GitHub Actions on Linux and Windows; locally only a 5-run sample at below-normal priority.
+- Mutation tool: cosmic-ray (runs natively on Windows and Linux; mutmut needs WSL on Windows). Scope
+  of "comparator core" = `src/parity_harness/compare.py`. Its tests are in-process (no worker
+  processes), so a local run at below-normal priority is acceptable. Gate: see "Mutation gate" below.
+- Heavy CI work lives in `.github/workflows/stability.yml`, triggered by `workflow_dispatch` and by a
+  push to `develop` whose head commit message contains `[stability]` (workflow_dispatch only works
+  once the file is on the default branch). Regular CI stays fast.
+- Stability check (`scripts/stability.py`): N sequential iterations of the full pytest suite, then
+  `parity selftest` and the example `parity run --yes --report json`; any failure fails the whole
+  check (no retry), and the example JSON report must be byte-identical across iterations.
+- Benchmark (`scripts/benchmark.py`): 100 generated cases × 3 workers (Python, Node, Python), target
+  < 10 s wall time; startup < 2 s for two workers; harness peak memory reported where measurable.
+- Publishing to PyPI is an outward action: Phase 5 prepares and checks the package (build sdist and
+  wheel, `twine check`, install the wheel in a clean venv and run `parity selftest`); the owner
+  publishes with their own token.
+
+### Mutation gate (2026-12-01; owner confirmation pending)
+
+- Gated score = killed / (mutants − annotation-only `|` mutants − incompetent). Gate: gated score ≥ 80%.
+- The 99 excluded mutants replace `|` inside type annotations. `compare.py` has
+  `from __future__ import annotations`, so annotations never execute and these mutants are equivalent by
+  construction. `scripts/mutation.py` excludes them only after an `ast` check proves every `|` in the module
+  is inside an annotation; otherwise it excludes nothing.
+- The raw score killed / (mutants − incompetent) is always reported too.
+- Survivors are listed; each is either killed by a test or documented as equivalent.
+
+### Comparator changes in Phase 5 (2026-12-01)
+
+- Tolerance rejects unexpected object keys. Field label `<path> (unexpected key)`; use `mask` for volatile keys.
+- A plain path segment projects over a list only directly after an explicit `name[]` segment. Otherwise a list
+  there is a path-not-found divergence. Closes a false green: path `ids` on output `[]` matched expected `[]`.
+- Recorded in `docs/adr/0003-vector-format-and-comparators.md` (amendment 2026-12-01).
+
+## Phase 5 tasks
+
+| # | Task | Files | Status |
+|---|---|---|---|
+| 5.1 | Property-based comparator tests and negative-control corpus | `tests/test_compare_properties.py`, `tests/test_negative_controls.py`, `tests/data/` | done |
+| 5.2 | Stability script, benchmark script, stability workflow, library API docs | `scripts/stability.py`, `scripts/benchmark.py`, `.github/workflows/stability.yml`, `docs/library.md`, `tests/test_library_doc.py` | done (100-iteration CI run pending) |
+| 5.3 | Mutation testing setup, local run, tests that kill survivors until ≥ 80% | `pyproject.toml`, `cosmic-ray.toml`, `scripts/mutation.py`, `tests/test_compare.py` | done (gated 97.4%; gate definition pending owner) |
+| 5.4 | Package check (build, twine check, clean-venv install + selftest), metadata | `pyproject.toml`, `MANIFEST.in` if needed | done (built and checked; not published, owner action) |
+| 5.5 | Verify, review, evidence (T-051..T-070), release checklist; commit | docs | done (docs; commit by orchestrator) |
+
+State after Phase 5 (2026-12-01), Windows 10.0.19045, Python 3.12.10; not yet pushed:
+
+- `python -m pytest -q -o addopts=` → `441 passed in 27.10s`.
+- `parity selftest` → `selftest: 7/7 fixtures behaved as expected`.
+- Property tests (`tests/test_compare_properties.py`): 13 Hypothesis properties (`derandomize=True`,
+  `max_examples=200`, `deadline=None`); 3 consecutive runs, 13 passed each. Negative controls
+  (`tests/data/negative_controls.json`, `tests/test_negative_controls.py`): 97 entries across exact, ids,
+  json-subset, tolerance and error-code, each group with match and diverge entries.
+- Mutation (`python scripts/mutation.py`, below-normal priority, sequential, wall 403 s): `mutants: 195,
+  killed: 190, survived: 5, incompetent: 2`. Gated 190/195 = 97.4%; raw 190/294 = 64.6%. Evidence:
+  `docs/evidence/NFR-mutation.md`.
+- Stability sample (`python scripts/stability.py --iterations 5`, below-normal priority): 5/5 iterations green,
+  report identical. Evidence: `docs/evidence/NFR-stability.md`. The 100-iteration run on Linux and Windows has
+  not run yet.
+- Benchmark (`python scripts/benchmark.py`): startup 0.20s; 100 cases x 3 workers = 300 comparisons in 0.16s;
+  peak memory 24 MB. Evidence: `docs/evidence/NFR-benchmark.md`.
+- Package: `python -m build` → `parity_harness-0.1.0.dev0.tar.gz` and `parity_harness-0.1.0.dev0-py3-none-any.whl`;
+  `twine check` passed for both; wheel installed in a clean venv: `parity --version` → `parity-harness 0.1.0.dev0`,
+  `parity selftest` 7/7. PyPI name `parity-harness` returned HTTP 404 on 2026-12-01. Checklist:
+  `docs/release-checklist.md`.
+- Open: the stability workflow on CI (owner push with `[stability]` or a dispatch on the default branch); owner
+  confirmation of the mutation gate definition; owner publishes to PyPI.
+
+# Phase 4 (done) — align the implementation with SPEC-001
 
 ## Phase 4 decisions (2026-11-30)
 
@@ -146,4 +219,5 @@ exit 0 on Windows. Library API change: `run(config, case_file, workers)` and
 2. Supervisor and robustness — done (see Phase 2 above).
 3. First CI run — done: run 46556566631 (2026-11-30) green on ubuntu-latest and windows-latest; no fix needed.
 4. Spec alignment per the decisions above; traceability with no unproven `done` — done (2026-11-30); the cross-OS CI run is pending the owner's push (see "State after Phase 4").
-5. Property tests, mutation score ≥ 80%, 100 repeated runs, PyPI.
+5. Property tests, mutation gate, 100 repeated runs, package check: done locally (2026-12-01) except the
+   100-iteration CI stability run. PyPI publish is the owner's action (see "State after Phase 5").
