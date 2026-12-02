@@ -66,8 +66,9 @@ Last verified in GitHub Actions on Linux and Windows: run 46767512008 (2026-12-0
 selftest, the demo and a byte-identical JSON report on both OSes.
 
 Phase 5 was verified locally on Windows only (2026-12-01): 441 tests, selftest 7/7, 13 property tests, 97 negative
-controls, comparator mutation score 97.4% (gated; the gate definition awaits owner confirmation), a 5-run stability
-sample and the 100 × 3 benchmark in 0.16 s. Not yet: the 100-run no-flaky check on CI, and the PyPI release (the
+controls, comparator mutation score 97.4% (gated; raw score reported too), a 5-run stability sample and the 100 × 3
+benchmark in 0.16 s. In GitHub Actions: 100 repeated runs green without retry on Linux and Windows with an
+identical report every time, and a gated mutation score of 98.0% on Linux. Not yet: the PyPI release (the
 package is built and checked; the owner publishes). See [`docs/release-checklist.md`](docs/release-checklist.md).
 
 ## Quick start

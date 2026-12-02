@@ -28,7 +28,7 @@ push and never publish; the owner does both.
   wheel, `twine check`, install the wheel in a clean venv and run `parity selftest`); the owner
   publishes with their own token.
 
-### Mutation gate (2026-12-01; owner confirmation pending)
+### Mutation gate (2026-12-01; confirmed by the owner 2026-12-01)
 
 - Gated score = killed / (mutants − annotation-only `|` mutants − incompetent). Gate: gated score ≥ 80%.
 - The 99 excluded mutants replace `|` inside type annotations. `compare.py` has
@@ -67,16 +67,16 @@ State after Phase 5 (2026-12-01), Windows 10.0.19045, Python 3.12.10; not yet pu
   killed: 190, survived: 5, incompetent: 2`. Gated 190/195 = 97.4%; raw 190/294 = 64.6%. Evidence:
   `docs/evidence/NFR-mutation.md`.
 - Stability sample (`python scripts/stability.py --iterations 5`, below-normal priority): 5/5 iterations green,
-  report identical. Evidence: `docs/evidence/NFR-stability.md`. The 100-iteration run on Linux and Windows has
-  not run yet.
+  report identical. Evidence: `docs/evidence/NFR-stability.md`. CI: GitHub Actions stability run 46780455737 (2026-12-02 UTC, commit 05b1711): 100/100 iterations green on
+  ubuntu-latest and windows-latest, report identical; mutation job gated 193/197 = 98.0%, raw 193/296 = 65.2%.
 - Benchmark (`python scripts/benchmark.py`): startup 0.20s; 100 cases x 3 workers = 300 comparisons in 0.16s;
   peak memory 24 MB. Evidence: `docs/evidence/NFR-benchmark.md`.
 - Package: `python -m build` → `parity_harness-0.1.0.dev0.tar.gz` and `parity_harness-0.1.0.dev0-py3-none-any.whl`;
   `twine check` passed for both; wheel installed in a clean venv: `parity --version` → `parity-harness 0.1.0.dev0`,
   `parity selftest` 7/7. PyPI name `parity-harness` returned HTTP 404 on 2026-12-01. Checklist:
   `docs/release-checklist.md`.
-- Open: the stability workflow on CI (owner push with `[stability]` or a dispatch on the default branch); owner
-  confirmation of the mutation gate definition; owner publishes to PyPI.
+- Open: owner publishes to PyPI (version bump, absolute README links, then `twine upload`; see
+  `docs/release-checklist.md`). Mutation gate definition confirmed by the owner 2026-12-01.
 
 # Phase 4 (done) — align the implementation with SPEC-001
 
@@ -219,5 +219,5 @@ exit 0 on Windows. Library API change: `run(config, case_file, workers)` and
 2. Supervisor and robustness — done (see Phase 2 above).
 3. First CI run — done: run 46556566631 (2026-11-30) green on ubuntu-latest and windows-latest; no fix needed.
 4. Spec alignment per the decisions above; traceability with no unproven `done` — done (2026-11-30); the cross-OS CI run is pending the owner's push (see "State after Phase 4").
-5. Property tests, mutation gate, 100 repeated runs, package check: done locally (2026-12-01) except the
-   100-iteration CI stability run. PyPI publish is the owner's action (see "State after Phase 5").
+5. Property tests, mutation gate, 100 repeated runs, package check: done; 100 runs and mutation verified in
+   GitHub Actions stability run 46780455737 (2026-12-02 UTC, commit 05b1711). PyPI publish is the owner's action (see "State after Phase 5").

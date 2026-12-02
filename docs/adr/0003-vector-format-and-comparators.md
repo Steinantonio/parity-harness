@@ -112,7 +112,7 @@ surface before the self-test and mutation score are in place.
 
 ## Amendment (2026-12-01) — path projection and tolerance keys
 
-Orchestrator decision, 2026-12-01; owner confirmation pending.
+Orchestrator decision, 2026-12-01; confirmed by the owner 2026-12-01.
 
 - `tolerance` rejects unexpected object keys. The field is reported as `<path> (unexpected key)`. Use `mask` for
   volatile keys.

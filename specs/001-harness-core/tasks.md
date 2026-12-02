@@ -1,6 +1,6 @@
 # TASKS-001 — Harness core
 
-- **Status:** in progress (Phase 4 verified on Linux and Windows in GitHub Actions run 46767512008 (2026-12-01, commit bdb727c); Phase 5 done locally on Windows (2026-12-01); open: 100-run stability check on CI (T-068), PyPI publish by owner (T-070))
+- **Status:** in progress (Phase 4 verified on Linux and Windows in GitHub Actions run 46767512008 (2026-12-01, commit bdb727c); Phase 5 done locally on Windows (2026-12-01); 100-run stability green on Linux and Windows in GitHub Actions stability run 46780455737 (2026-12-02 UTC, commit 05b1711); open: PyPI publish by owner (T-070))
 - **Owner:** conformance engineer
 - **Spec:** [`spec.md`](spec.md)
 - **Plan:** [`plan.md`](plan.md)
@@ -67,7 +67,7 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 | T-049 | `parity explain <case>` | [x] | `explain.py`, `tests/test_explain.py` |
 | T-050 | `mask` for volatile fields | [x] | `compare.py`, `tests/test_compare.py` |
 | T-051 | Property-based tests for comparators | [x] | AC-001-05; `tests/test_compare_properties.py`: 13 properties, 3 consecutive runs green (2026-12-01) |
-| T-052 | Mutation score ≥ 80% for the comparator core | [x] | AC-001-07; `docs/evidence/NFR-mutation.md`: gated 190/195 = 97.4% on `compare.py` (2026-12-01); gate definition pending owner confirmation |
+| T-052 | Mutation score ≥ 80% for the comparator core | [x] | AC-001-07; `docs/evidence/NFR-mutation.md`: gated 190/195 = 97.4% on `compare.py` (2026-12-01); gate definition confirmed by the owner 2026-12-01 |
 | T-053 | Negative controls: known-equal and known-different corpus | [x] | AC-001-05; `tests/data/negative_controls.json`, `tests/test_negative_controls.py`: 97 entries (2026-12-01) |
 
 ## Phase P3 — Falsifiability and CI
@@ -82,7 +82,7 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` pending, `[!]` blocked.
 | T-065 | Release checklist and evidence log | [x] | all; `docs/release-checklist.md`; evidence log `docs/evidence/` |
 | T-066 | `--yes` and `--output-dir` (narrowed 2026-11-30; `--non-interactive`, `--no-color`, `--quiet`, `--strict`, `--timestamp` deferred, not V1) | [x] | AC-001-06; `--yes`: `tests/test_cli.py::test_no_yes_and_no_tty_refuses_without_starting_workers`, `test_yes_prints_commands_to_stderr_and_keeps_stdout_json`; `--output-dir`: `tests/test_cli.py::test_cli_multiple_formats_require_output_dir`, `test_cli_writes_all_report_files` |
 | T-067 | JUnit/SARIF schema validation in CI | [x] | vendored schemas; schema step green on both OSes in CI run 46556566631 |
-| T-068 | No-flaky: 100 repeated runs, no retry | [~] | NFR; local 5-run sample green (`docs/evidence/NFR-stability.md`); 100 runs in `.github/workflows/stability.yml` not yet run |
+| T-068 | No-flaky: 100 repeated runs, no retry | [x] | NFR; `docs/evidence/NFR-stability.md`: 100/100 iterations green, no retry, report identical, on ubuntu-latest and windows-latest (GitHub Actions stability run 46780455737 (2026-12-02 UTC, commit 05b1711)) |
 | T-069 | Public library API docs and example | [x] | AC-001-14; `docs/library.md`, `tests/test_library_doc.py` (2026-12-01) |
 | T-070 | PyPI package and five-minute quick start | [~] | AC-001-12; package built and `twine check` passed, clean-venv install verified (2026-12-01); not published (owner action) |
 
@@ -162,8 +162,8 @@ and SPEC-003 (not written yet).
 - [ ] All AC-001-01…15 have evidence in `docs/evidence/`.
 - [x] `parity selftest` is green (`selftest: 7/7 fixtures behaved as expected`, Windows, 2026-12-01).
 - [ ] `parity mutant` fails when it should and passes when it should.
-- [x] Mutation score for the comparator core is ≥ 80% (gated 97.4%, `docs/evidence/NFR-mutation.md`; gate definition pending owner confirmation).
-- [ ] No flaky test; 100 repeated runs are green without retries (5-run local sample green; 100 runs on CI pending, T-068).
+- [x] Mutation score for the comparator core is ≥ 80% (gated 97.4%, `docs/evidence/NFR-mutation.md`; gate definition confirmed by the owner 2026-12-01).
+- [x] No flaky test; 100 repeated runs are green without retries on Linux and Windows (GitHub Actions stability run 46780455737 (2026-12-02 UTC, commit 05b1711), T-068).
 - [ ] The library and the CLI produce the same report for the same inputs.
 - [ ] The 10 invariants in `docs/robustness.md` are not violated.
 - [ ] Demo runs on a clean clone, Windows and Linux, in under five minutes.
