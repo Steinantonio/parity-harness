@@ -42,34 +42,61 @@ It proves nothing about the spec.
 `parity-harness` takes the opposite position: the contract is written first, expectations are derived from it,
 and every implementation is checked against the same external artifact.
 
-## What works today (v0.1, in progress)
+## What the CLI guarantees today (v0.1)
 
-- Read a `parity.yaml` contract: workers, cases, comparators, tolerances, report formats.
-- Start each implementation as a **worker process** and speak NDJSON over stdin/stdout.
-- Run the same cases against every worker, in the same order.
-- Compare with explicit comparators: `ids`, `exact`, `json-subset`, `tolerance`, plus `mask` for
-  volatile fields. `unordered-set` is later.
-- Fail the build on the first divergence, naming the case and the field.
-- Emit a report as text, JSON, JUnit XML or SARIF; one format to stdout, several to `--output-dir`.
-- Gate on `contractVersion` before running a single case.
-- Print each worker's command, cwd and resolved executable before starting it. Without a terminal, `run`,
-  `gate` and `mutant` refuse unless `--yes` is given.
-- Compare a typed error by its code: `compare: exact` with `path: error.code` (the message is never compared).
-- Include deterministic SHA-256 fingerprints for the contract and ordered cases, plus each worker's
-  declared `contractVersion`, in machine-readable reports.
-- Prove it can fail with `parity mutant`: five declared mutations, and exit `1` when the suite misses one.
-- Prove itself with `parity selftest`: seven fixtures (pass, fail, mutant, timeout, bad JSON,
-  out-of-order, version mismatch).
-- Expose the same core as a library: `run()` returns a `Report`; the CLI is an adapter.
+### Supported languages and platforms
 
-Last verified in GitHub Actions on Linux and Windows: run 46767512008 (2026-12-01, commit bdb727c), 311 tests,
-selftest, the demo and a byte-identical JSON report on both OSes.
+| Part | Language / platform | Status |
+|---|---|---|
+| Harness (CLI and library) | Python 3.12+ | Tested on Windows and Linux in CI |
+| Workers validated end to end | Python 3.12 and Node.js 22+ | Shipped example workers, green on Windows and Linux in CI |
+| Workers in any other language | Anything that reads JSON lines on stdin and writes JSON lines on stdout (.NET, Go, Rust, Java, shell…) | Supported by the protocol; not yet validated with a shipped example |
+| Operating systems | Windows (10 locally, `windows-latest` in CI) and Linux (`ubuntu-latest` in CI) | macOS is not tested |
 
-Phase 5 was verified locally on Windows only (2026-12-01): 441 tests, selftest 7/7, 13 property tests, 97 negative
-controls, comparator mutation score 97.4% (gated; raw score reported too), a 5-run stability sample and the 100 × 3
-benchmark in 0.16 s. In GitHub Actions: 100 repeated runs green without retry on Linux and Windows with an
-identical report every time, and a gated mutation score of 98.0% on Linux. Not yet: the PyPI release (the
-package is built and checked; the owner publishes). See [`docs/release-checklist.md`](docs/release-checklist.md).
+The harness never imports a worker. A worker is any process that speaks the NDJSON protocol
+([ADR-0002](docs/adr/0002-worker-protocol.md)), so the language matters only to the worker, not to the harness.
+
+### How a run works (`parity run`)
+
+1. **Validate.** `parity.yaml` and `cases.json` are read strictly: an unknown key, a wrong type, invalid JSON or an
+   option a comparator would ignore is a config error (exit `2`).
+2. **Ask.** Each worker's command, cwd, resolved executable and environment overrides are printed. An interactive
+   terminal asks for confirmation; anything else requires `--yes`.
+3. **Start.** Each worker becomes one process, inside a Windows Job Object or a POSIX process group.
+4. **Gate.** Each worker answers `describe`; its `contractVersion` must equal the config's and the cases
+   file's, or the run stops with exit `3` before any case.
+5. **Run.** Every case goes to every worker, in file order, one request at a time over NDJSON, with a timeout,
+   strict UTF-8, strict JSON, a matching request id and a 16 MiB line limit.
+6. **Compare.** Each output is compared with the expectation written from the contract, using the comparator the
+   case declares (`exact`, `ids`, `json-subset`, `tolerance`, with `mask` for volatile fields). An expected error
+   compares `error.code`, never the message.
+7. **Recover.** A worker that hangs, crashes or breaks the protocol is killed with its whole process tree and
+   restarted for the next case (at most three times). By default the run stops after the first case with a
+   divergence or error, having run that case on every worker; `--all` runs everything.
+8. **Report.** Text, JSON, JUnit XML or SARIF, deterministic (no clock, no paths in JSON).
+9. **Exit.** `0` all matched · `1` divergence · `2` config, worker or protocol error · `3` version mismatch ·
+   `4` harness bug.
+
+### What is guaranteed, and how
+
+| Guarantee | How | Evidence |
+|---|---|---|
+| No false green | Type-strict comparators (`true` ≠ `1`, `NaN` never matches), a missing path is a divergence, a run with zero executed cases fails, `parity mutant` refuses a suite that is already red | 97 negative controls, 13 property-based tests, comparator mutation score 98.0% ([NFR-mutation](docs/evidence/NFR-mutation.md)) |
+| The suite can fail | `parity mutant` alters a worker's output and requires the suite to go red; `parity selftest` runs seven known-failure fixtures | [AC-001-07](docs/evidence/AC-001-07.md), [AC-001-13](docs/evidence/AC-001-13.md) |
+| Never hangs | Timeouts on every read and write, whole process tree killed, `close()` never blocks on an orphaned pipe | Orphan grandchild case: 12.3 s → 1.3 s for a 1 s timeout ([AC-001-08](docs/evidence/AC-001-08.md)) |
+| Same input, same report | No clock, no paths and no randomness in the JSON report; contract and case fingerprints | 100 repeated runs without retry and a byte-identical JSON report on Linux and Windows ([NFR-stability](docs/evidence/NFR-stability.md), [AC-001-10](docs/evidence/AC-001-10.md)) |
+| A failure is readable | Each divergence names the case, every diverging worker, the field and both values | [AC-001-03](docs/evidence/AC-001-03.md) |
+| Nothing runs unseen | Commands, executables and environment shown before start; confirmation or `--yes` | [docs/robustness.md](docs/robustness.md) I-07 |
+| CI-ready | Stable exit codes; JUnit and SARIF validated against their official schemas | [AC-001-06](docs/evidence/AC-001-06.md), [AC-001-15](docs/evidence/AC-001-15.md) |
+| Fast enough | 100 cases × 3 workers in under 0.2 s; under 30 MB of memory | [NFR-benchmark](docs/evidence/NFR-benchmark.md) |
+
+**Not guaranteed:** that the contract is right. Two workers that agree with a wrong contract pass. Parity proves
+agreement with a frozen contract, not correctness.
+
+All of the above is verified in GitHub Actions on Linux and Windows (441 tests, the demo, 100 repeated runs and
+the mutation gate). Not yet: the PyPI release; the package is built and checked
+([release checklist](docs/release-checklist.md)). The same core is available as a library:
+[`docs/library.md`](docs/library.md).
 
 ## Quick start
 
