@@ -183,9 +183,7 @@ fail-fast naming the second worker (AC-001-03), doctor checks, SARIF locations.
 
 ## Phase 1 decisions (still in force)
 
-- Phase 0 done: history rewritten with the personal author e-mail; `docs/marketing/` removed from
-  history and ignored (kept locally). Local backup branches `backup/pre-rewrite-*` still hold the
-  old history until the owner deletes them; never push them.
+- Phase 0 done: author metadata normalized and private drafts kept out of the repository.
 - Phase 4 decisions approved by the owner (2026-11-29): always print worker commands and require
   `--yes` without an interactive terminal; implement error-code comparison; implement
   `report.formats`/`report.output`; remove `gate.failOn` and `--lenient-stdout` from V1.
