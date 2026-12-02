@@ -3,7 +3,7 @@
 **Research first: where cross-language parity tools are missing — and what a V1 should look like.**
 
 > **Status: research published, V1 core in progress (Nov 2026).**
-> Start with the market study: **[docs/market-study.md](docs/market-study.md)**.
+> Start with the market study: **[docs/market-study.md](https://github.com/Steinantonio/parity-harness/blob/main/docs/market-study.md)**.
 > The reference implementation of the pattern lives in
 > [mcp-rag-showcase](https://github.com/Steinantonio/mcp-rag-showcase): the same retrieval contract
 > implemented twice (Python and C#) and checked by hand-derived golden vectors.
@@ -26,7 +26,7 @@ standards conformance suites and internal parity harnesses. The short version:
 - The gap is not a missing category; it is a missing center: a contract-first, open-source CLI for
   algorithmic parity.
 
-**[Read the full study →](docs/market-study.md)**
+**[Read the full study →](https://github.com/Steinantonio/parity-harness/blob/main/docs/market-study.md)**
 
 ## The problem
 
@@ -54,7 +54,7 @@ and every implementation is checked against the same external artifact.
 | Operating systems | Windows (10 locally, `windows-latest` in CI) and Linux (`ubuntu-latest` in CI) | macOS is not tested |
 
 The harness never imports a worker. A worker is any process that speaks the NDJSON protocol
-([ADR-0002](docs/adr/0002-worker-protocol.md)), so the language matters only to the worker, not to the harness.
+([ADR-0002](https://github.com/Steinantonio/parity-harness/blob/main/docs/adr/0002-worker-protocol.md)), so the language matters only to the worker, not to the harness.
 
 ### How a run works (`parity run`)
 
@@ -81,22 +81,22 @@ The harness never imports a worker. A worker is any process that speaks the NDJS
 
 | Guarantee | How | Evidence |
 |---|---|---|
-| No false green | Type-strict comparators (`true` ≠ `1`, `NaN` never matches), a missing path is a divergence, a run with zero executed cases fails, `parity mutant` refuses a suite that is already red | 97 negative controls, 13 property-based tests, comparator mutation score 98.0% ([NFR-mutation](docs/evidence/NFR-mutation.md)) |
-| The suite can fail | `parity mutant` alters a worker's output and requires the suite to go red; `parity selftest` runs seven known-failure fixtures | [AC-001-07](docs/evidence/AC-001-07.md), [AC-001-13](docs/evidence/AC-001-13.md) |
-| Never hangs | Timeouts on every read and write, whole process tree killed, `close()` never blocks on an orphaned pipe | Orphan grandchild case: 12.3 s → 1.3 s for a 1 s timeout ([AC-001-08](docs/evidence/AC-001-08.md)) |
-| Same input, same report | No clock, no paths and no randomness in the JSON report; contract and case fingerprints | 100 repeated runs without retry and a byte-identical JSON report on Linux and Windows ([NFR-stability](docs/evidence/NFR-stability.md), [AC-001-10](docs/evidence/AC-001-10.md)) |
-| A failure is readable | Each divergence names the case, every diverging worker, the field and both values | [AC-001-03](docs/evidence/AC-001-03.md) |
-| Nothing runs unseen | Commands, executables and environment shown before start; confirmation or `--yes` | [docs/robustness.md](docs/robustness.md) I-07 |
-| CI-ready | Stable exit codes; JUnit and SARIF validated against their official schemas | [AC-001-06](docs/evidence/AC-001-06.md), [AC-001-15](docs/evidence/AC-001-15.md) |
-| Fast enough | 100 cases × 3 workers in under 0.2 s; under 30 MB of memory | [NFR-benchmark](docs/evidence/NFR-benchmark.md) |
+| No false green | Type-strict comparators (`true` ≠ `1`, `NaN` never matches), a missing path is a divergence, a run with zero executed cases fails, `parity mutant` refuses a suite that is already red | 97 negative controls, 13 property-based tests, comparator mutation score 98.0% ([NFR-mutation](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/NFR-mutation.md)) |
+| The suite can fail | `parity mutant` alters a worker's output and requires the suite to go red; `parity selftest` runs seven known-failure fixtures | [AC-001-07](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/AC-001-07.md), [AC-001-13](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/AC-001-13.md) |
+| Never hangs | Timeouts on every read and write, whole process tree killed, `close()` never blocks on an orphaned pipe | Orphan grandchild case: 12.3 s → 1.3 s for a 1 s timeout ([AC-001-08](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/AC-001-08.md)) |
+| Same input, same report | No clock, no paths and no randomness in the JSON report; contract and case fingerprints | 100 repeated runs without retry and a byte-identical JSON report on Linux and Windows ([NFR-stability](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/NFR-stability.md), [AC-001-10](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/AC-001-10.md)) |
+| A failure is readable | Each divergence names the case, every diverging worker, the field and both values | [AC-001-03](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/AC-001-03.md) |
+| Nothing runs unseen | Commands, executables and environment shown before start; confirmation or `--yes` | [docs/robustness.md](https://github.com/Steinantonio/parity-harness/blob/main/docs/robustness.md) I-07 |
+| CI-ready | Stable exit codes; JUnit and SARIF validated against their official schemas | [AC-001-06](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/AC-001-06.md), [AC-001-15](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/AC-001-15.md) |
+| Fast enough | 100 cases × 3 workers in under 0.2 s; under 30 MB of memory | [NFR-benchmark](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/NFR-benchmark.md) |
 
 **Not guaranteed:** that the contract is right. Two workers that agree with a wrong contract pass. Parity proves
 agreement with a frozen contract, not correctness.
 
 All of the above is verified in GitHub Actions on Linux and Windows (441 tests, the demo, 100 repeated runs and
 the mutation gate). Not yet: the PyPI release; the package is built and checked
-([release checklist](docs/release-checklist.md)). The same core is available as a library:
-[`docs/library.md`](docs/library.md).
+([release checklist](https://github.com/Steinantonio/parity-harness/blob/main/docs/release-checklist.md)). The same core is available as a library:
+[`docs/library.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/library.md).
 
 ## Quick start
 
@@ -177,7 +177,7 @@ In a terminal, `parity run` asks for confirmation before it starts the workers. 
 - It will not host your code, run untrusted repositories, or require a cloud account.
 - It will not use an LLM as the oracle, the comparator or the pass/fail decision. The contract is the
   oracle; the comparator is deterministic. An LLM may write a worker, propose a case or explain a report —
-  never decide that two outputs are equal. See [`docs/llm-role.md`](docs/llm-role.md).
+  never decide that two outputs are equal. See [`docs/llm-role.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/llm-role.md).
 
 ## The idea in one diagram
 
@@ -210,27 +210,27 @@ internals, and never trusts its output as an expectation.
 
 | Document | Answers |
 |---|---|
-| [`docs/market-study.md`](docs/market-study.md) | The public market study: what exists and what is missing |
-| [`docs/brief.md`](docs/brief.md) | Why this exists, for whom, and what success means |
-| [`specs/constitution.md`](specs/constitution.md) | What is never negotiable |
-| [`specs/001-harness-core/spec.md`](specs/001-harness-core/spec.md) | What must be true, with acceptance criteria |
-| [`specs/001-harness-core/plan.md`](specs/001-harness-core/plan.md) | How it will be built, in phases |
-| [`specs/001-harness-core/tasks.md`](specs/001-harness-core/tasks.md) | The next step, in order |
-| [`docs/research/0001-current-harness-audit.md`](docs/research/0001-current-harness-audit.md) | What the demo already proves, and what is RAG-specific |
-| [`docs/research/0002-environment-matrix.md`](docs/research/0002-environment-matrix.md) | Languages, OSes, transports and limits in scope |
-| [`docs/research/0003-case-catalog.md`](docs/research/0003-case-catalog.md) | The cases that will prove the harness works |
-| [`docs/research/0004-competitive-landscape.md`](docs/research/0004-competitive-landscape.md) | What already exists, what overlaps, and what we must not claim |
-| [`docs/adr/`](docs/adr/) | The decisions, and the alternatives rejected |
-| [`docs/risks.md`](docs/risks.md) | What can go wrong, and the mitigation |
-| [`docs/glossary.md`](docs/glossary.md) | The vocabulary, so two people mean the same thing |
-| [`docs/traceability.md`](docs/traceability.md) | Requirement → criterion → evidence |
-| [`docs/methodology.md`](docs/methodology.md) | SDD + AI-DLS as practiced here |
-| [`docs/llm-role.md`](docs/llm-role.md) | Where an LLM fits — and where it must not |
-| [`docs/library.md`](docs/library.md) | The library API: `run()`, `Report`, case files, report formats and the mutant check |
-| [`docs/robustness.md`](docs/robustness.md) | The 10 invariants, error taxonomy and robust V1 cut |
-| [`docs/waves.md`](docs/waves.md) | Wave 0–6 scopes and exit criteria |
-| [`docs/use-cases.md`](docs/use-cases.md) | The situations V1 is for, and the signals that decide whether to continue |
-| [`docs/enterprise-controls.md`](docs/enterprise-controls.md) | How an adopter can use the CLI as a control, with evidence and failure actions |
+| [`docs/market-study.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/market-study.md) | The public market study: what exists and what is missing |
+| [`docs/brief.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/brief.md) | Why this exists, for whom, and what success means |
+| [`specs/constitution.md`](https://github.com/Steinantonio/parity-harness/blob/main/specs/constitution.md) | What is never negotiable |
+| [`specs/001-harness-core/spec.md`](https://github.com/Steinantonio/parity-harness/blob/main/specs/001-harness-core/spec.md) | What must be true, with acceptance criteria |
+| [`specs/001-harness-core/plan.md`](https://github.com/Steinantonio/parity-harness/blob/main/specs/001-harness-core/plan.md) | How it will be built, in phases |
+| [`specs/001-harness-core/tasks.md`](https://github.com/Steinantonio/parity-harness/blob/main/specs/001-harness-core/tasks.md) | The next step, in order |
+| [`docs/research/0001-current-harness-audit.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/research/0001-current-harness-audit.md) | What the demo already proves, and what is RAG-specific |
+| [`docs/research/0002-environment-matrix.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/research/0002-environment-matrix.md) | Languages, OSes, transports and limits in scope |
+| [`docs/research/0003-case-catalog.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/research/0003-case-catalog.md) | The cases that will prove the harness works |
+| [`docs/research/0004-competitive-landscape.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/research/0004-competitive-landscape.md) | What already exists, what overlaps, and what we must not claim |
+| [`docs/adr/`](https://github.com/Steinantonio/parity-harness/tree/main/docs/adr/) | The decisions, and the alternatives rejected |
+| [`docs/risks.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/risks.md) | What can go wrong, and the mitigation |
+| [`docs/glossary.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/glossary.md) | The vocabulary, so two people mean the same thing |
+| [`docs/traceability.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/traceability.md) | Requirement → criterion → evidence |
+| [`docs/methodology.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/methodology.md) | SDD + AI-DLS as practiced here |
+| [`docs/llm-role.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/llm-role.md) | Where an LLM fits — and where it must not |
+| [`docs/library.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/library.md) | The library API: `run()`, `Report`, case files, report formats and the mutant check |
+| [`docs/robustness.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/robustness.md) | The 10 invariants, error taxonomy and robust V1 cut |
+| [`docs/waves.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/waves.md) | Wave 0–6 scopes and exit criteria |
+| [`docs/use-cases.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/use-cases.md) | The situations V1 is for, and the signals that decide whether to continue |
+| [`docs/enterprise-controls.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/enterprise-controls.md) | How an adopter can use the CLI as a control, with evidence and failure actions |
 
 ## Design principles
 
@@ -265,4 +265,4 @@ internals, and never trusts its output as an expectation.
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](https://github.com/Steinantonio/parity-harness/blob/main/LICENSE).

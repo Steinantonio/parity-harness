@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "parity-harness"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Prove that two or more implementations of the same contract agree."
 readme = "README.md"
 requires-python = ">=3.12"
