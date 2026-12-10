@@ -56,6 +56,23 @@ and every implementation is checked against the same external artifact.
 The harness never imports a worker. A worker is any process that speaks the NDJSON protocol
 ([ADR-0002](https://github.com/Steinantonio/parity-harness/blob/main/docs/adr/0002-worker-protocol.md)), so the language matters only to the worker, not to the harness.
 
+### Worker I/O encoding (read this before writing a worker)
+
+The harness writes UTF-8 and decodes worker stdout as **strict UTF-8**: a worker that answers with bytes
+that are not valid UTF-8 fails the case with `E_PROTOCOL`, never a silent pass. The harness does **not**
+set `PYTHONUTF8` or `PYTHONIOENCODING` for you: a worker inherits the harness environment plus the `env`
+overrides in `parity.yaml`, and nothing else ([ADR-0005](https://github.com/Steinantonio/parity-harness/blob/main/docs/adr/0005-worker-environment-fidelity.md)).
+
+A Python worker must therefore set its own stdio encoding, the same two lines `parity init` generates:
+
+```python
+sys.stdin.reconfigure(encoding="utf-8")
+sys.stdout.reconfigure(encoding="utf-8")
+```
+
+Without them, on Windows the worker decodes requests with the ANSI code page, and `Ação` becomes
+`AÃ§Ã£o`; the negative control in `parity selftest` is exactly that worker.
+
 ### How a run works (`parity run`)
 
 1. **Validate.** `parity.yaml` and `cases.json` are read strictly: an unknown key, a wrong type, invalid JSON or an
@@ -66,7 +83,7 @@ The harness never imports a worker. A worker is any process that speaks the NDJS
 4. **Gate.** Each worker answers `describe`; its `contractVersion` must equal the config's and the cases
    file's, or the run stops with exit `3` before any case.
 5. **Run.** Every case goes to every worker, in file order, one request at a time over NDJSON, with a timeout,
-   strict UTF-8, strict JSON, a matching request id and a 16 MiB line limit.
+   strict UTF-8 on the wire, strict JSON, a matching request id and a 16 MiB line limit.
 6. **Compare.** Each output is compared with the expectation written from the contract, using the comparator the
    case declares (`exact`, `ids`, `json-subset`, `tolerance`, with `mask` for volatile fields). An expected error
    compares `error.code`, never the message.
@@ -82,7 +99,8 @@ The harness never imports a worker. A worker is any process that speaks the NDJS
 | Guarantee | How | Evidence |
 |---|---|---|
 | No false green | Type-strict comparators (`true` ≠ `1`, `NaN` never matches), a missing path is a divergence, a run with zero executed cases fails, `parity mutant` refuses a suite that is already red | 97 negative controls, 13 property-based tests, comparator mutation score 98.0% ([NFR-mutation](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/NFR-mutation.md)) |
-| The suite can fail | `parity mutant` alters a worker's output and requires the suite to go red; `parity selftest` runs seven known-failure fixtures | [AC-001-07](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/AC-001-07.md), [AC-001-13](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/AC-001-13.md) |
+| The suite can fail | `parity mutant` alters a worker's output and requires the suite to go red; `parity selftest` runs eight known-failure fixtures | [AC-001-07](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/AC-001-07.md), [AC-001-13](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/AC-001-13.md) |
+| Worker encoding is tested, not patched | The harness never injects `PYTHONUTF8`/`PYTHONIOENCODING`; a worker that decodes with the platform default fails a non-ASCII case, and the selftest runs that negative control | [AC-001-10](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/AC-001-10.md), [ADR-0005](https://github.com/Steinantonio/parity-harness/blob/main/docs/adr/0005-worker-environment-fidelity.md) |
 | Never hangs | Timeouts on every read and write, whole process tree killed, `close()` never blocks on an orphaned pipe | Orphan grandchild case: 12.3 s → 1.3 s for a 1 s timeout ([AC-001-08](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/AC-001-08.md)) |
 | Same input, same report | No clock, no paths and no randomness in the JSON report; contract and case fingerprints | 100 repeated runs without retry and a byte-identical JSON report on Linux and Windows ([NFR-stability](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/NFR-stability.md), [AC-001-10](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/AC-001-10.md)) |
 | A failure is readable | Each divergence names the case, every diverging worker, the field and both values | [AC-001-03](https://github.com/Steinantonio/parity-harness/blob/main/docs/evidence/AC-001-03.md) |
@@ -134,7 +152,7 @@ parity selftest
 ```
 
 `parity run` executes 10 cases against 2 workers (20 comparisons) and exits `0`. `parity mutant` mutates each
-worker and requires the suite to go red. `parity selftest` runs the seven self-proof fixtures.
+worker and requires the suite to go red. `parity selftest` runs the eight self-proof fixtures.
 
 `run`, `gate` and `mutant` print each worker's command before they start it. In an interactive terminal they ask
 for confirmation. Without one they exit `2` (`E_CONFIG`) unless `--yes` is given, so the commands above pass it.
@@ -158,12 +176,12 @@ In a terminal, `parity run` asks for confirmation before it starts the workers. 
 
 | Command | What it does | Status |
 |---|---|---|
-| `parity doctor` | checks Python, platform, stdout encoding and PyYAML; `--config` also validates the config, the cases and each worker executable | working |
+| `parity doctor` | checks Python, platform, console encoding, inherited encoding variables and PyYAML; `--config` also validates the config, the cases and each worker executable | working |
 | `parity run --config parity.yaml --yes` | runs every case against every worker; exit `0/1/2/3/4`; `--yes` needed without a terminal | working |
 | `parity run --report json` | renders text, JSON, JUnit or SARIF (`--output-dir` for several; `report.formats` in `parity.yaml` when no flag is given) | working |
 | `parity gate --config parity.yaml` | checks `contractVersion` without running a case | working |
 | `parity mutant --config parity.yaml` | mutates a worker and requires the suite to fail | working |
-| `parity selftest` | runs the seven self-proof fixtures | working |
+| `parity selftest` | runs the eight self-proof fixtures | working |
 | `parity init [dir]` | scaffolds a contract, two workers and three cases | working |
 | `parity explain <case>` | shows the case, comparator, expectation and blind spot | working |
 

@@ -16,6 +16,10 @@ LOG = os.environ.get("PARITY_FIXTURE_LOG")
 OUT = sys.stdout.buffer
 ENV_KEYS = ("PYTHONUTF8", "PYTHONIOENCODING")
 
+# The harness writes requests as UTF-8; this fixture speaks the protocol correctly, so it
+# decodes stdin as UTF-8 instead of relying on the platform default (ADR 0005).
+sys.stdin.reconfigure(encoding="utf-8")
+
 
 def log(text):
     if LOG:

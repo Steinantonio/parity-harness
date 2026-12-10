@@ -100,11 +100,11 @@ regression controls that keep it from coming back through the config path. Detai
 | E-02 | Add naive-encoding fixture worker | `tests/fixtures/naive_encoding_worker.py` | **done** 2026-12-09 |
 | E-03 | T1 env inheritance + override precedence | `tests/test_supervisor.py` | **done** 2026-12-09 (red) |
 | E-04 | T2 broken worker fails on a non-ASCII case | `tests/test_supervisor.py` | **done** 2026-12-09 |
-| E-05 | T3 doctor informational line | `tests/test_cli.py`, `src/parity_harness/cli.py` | open — test red, line pending in W3 |
+| E-05 | T3 doctor informational line | `tests/test_cli.py`, `src/parity_harness/cli.py` | **done** 2026-12-10 |
 | E-06 | T4 selftest fixture expecting failure | `src/parity_harness/selftest.py` | **done** 2026-12-09 |
 | E-07 | T5 example worker green with no injection | `tests/test_supervisor.py` | **done** 2026-12-09 |
-| E-08 | Remove the two `setdefault` calls | `src/parity_harness/supervisor.py:319-320` | open |
-| E-09 | CHANGELOG + README migration note | `README.md`, `CHANGELOG.md` | open |
+| E-08 | Remove the two `setdefault` calls | `src/parity_harness/supervisor.py:319-320` | **done** 2026-12-10 |
+| E-09 | CHANGELOG + README migration note | `README.md`, `CHANGELOG.md` | **done** 2026-12-10 |
 | E-10 | Risks/traceability/robustness updates | `docs/*.md` | open |
 | E-11 | Evidence section with real command output | `docs/evidence/AC-001-10.md` | open |
 | E-12 | Full suite + demo on Windows and Linux | CI | open |

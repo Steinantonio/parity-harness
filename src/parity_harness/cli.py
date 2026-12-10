@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import platform
 import shlex
 import subprocess
@@ -48,6 +49,19 @@ def _force_utf8() -> None:
             reconfigure(encoding="utf-8")
         except Exception:
             pass
+
+
+_ENCODING_VARS = ("PYTHONUTF8", "PYTHONIOENCODING")
+
+
+def _inherited_encoding_env() -> str:
+    """The encoding variables a worker inherits from this process, as found.
+
+    Informational only (ADR 0005): the worker may set its own stdio encoding and a
+    non-UTF-8 locale is a legitimate setup, so doctor never fails on this.
+    """
+    found = [f"{name}={os.environ[name]}" for name in _ENCODING_VARS if name in os.environ]
+    return " ".join(found) if found else "none"
 
 
 _YES_HELP = "run the worker commands without asking (for CI)"
@@ -166,8 +180,12 @@ def _doctor(config_path: str | None = None, console_encodings: str | None = None
     if console_encodings is not None:
         print(
             f"INFO console encoding: {console_encodings} "
-            "(the harness forces UTF-8 for its own output and worker stdio)"
+            "(the harness forces UTF-8 for its own output)"
         )
+    print(
+        f"INFO inherited encoding env: {_inherited_encoding_env()} "
+        "(passed to workers unchanged; workers must set their own stdio encoding)"
+    )
     for name, ok, detail in checks:
         print(f"{'OK  ' if ok else 'FAIL'} {name}: {detail}")
     return 0 if all(ok for _, ok, _ in checks) else 2

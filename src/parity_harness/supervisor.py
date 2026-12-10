@@ -316,8 +316,6 @@ class ProcessWorker:
                 f"worker {self.id} command not found: {self.config.command[0]}",
                 hint="check the command in parity.yaml",
             )
-        env.setdefault("PYTHONIOENCODING", "utf-8")
-        env.setdefault("PYTHONUTF8", "1")
 
         creationflags = 0
         new_session = False
