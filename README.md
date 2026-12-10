@@ -245,7 +245,7 @@ internals, and never trusts its output as an expectation.
 | [`docs/methodology.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/methodology.md) | SDD + AI-DLS as practiced here |
 | [`docs/llm-role.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/llm-role.md) | Where an LLM fits — and where it must not |
 | [`docs/library.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/library.md) | The library API: `run()`, `Report`, case files, report formats and the mutant check |
-| [`docs/robustness.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/robustness.md) | The 10 invariants, error taxonomy and robust V1 cut |
+| [`docs/robustness.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/robustness.md) | The 11 invariants, error taxonomy and robust V1 cut |
 | [`docs/waves.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/waves.md) | Wave 0–6 scopes and exit criteria |
 | [`docs/use-cases.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/use-cases.md) | The situations V1 is for, and the signals that decide whether to continue |
 | [`docs/enterprise-controls.md`](https://github.com/Steinantonio/parity-harness/blob/main/docs/enterprise-controls.md) | How an adopter can use the CLI as a control, with evidence and failure actions |

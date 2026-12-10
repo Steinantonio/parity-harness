@@ -65,7 +65,7 @@ with it.
 
 | Concern | Rule | Test |
 |---|---|---|
-| Stdio encoding | Force UTF-8 on both sides; reject invalid UTF-8 | AC-001-10 |
+| Stdio encoding | UTF-8 on the wire in both directions; reject invalid UTF-8; the worker's own decoding is its responsibility, covered by a negative control (ADR-0005) | AC-001-10 |
 | BOM | Strip a leading BOM before parsing | fixture |
 | Line endings | Normalize CRLF to LF for text comparison; preserve for byte comparison | fixture |
 | Unicode normalization | Compare NFC by default; `--no-normalize` opt-in | fixture |

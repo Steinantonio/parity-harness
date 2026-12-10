@@ -2,7 +2,7 @@
 
 - **Status:** living document
 - **Owner:** orchestrator
-- **Last updated:** 2026-11-30
+- **Last updated:** 2026-12-10
 
 Scoring: **L** = likelihood (1 low, 3 high), **I** = impact (1 low, 3 high). A risk with L×I ≥ 6 needs a
 named mitigation and a trigger.
@@ -19,7 +19,7 @@ named mitigation and a trigger.
 | R-08 | **Maintenance**: every language/toolchain combination | 2 | 3 | Small core; worker protocol; plugin API later; no vendored SDKs | A bug requires a language-specific patch | architect |
 | R-09 | **Naming/positioning**: confused with Pact/Specmatic/serify | 2 | 2 | "Algorithmic parity, not API schema"; explicit related-work section | A reviewer asks "isn't this Pact?" | orchestrator |
 | R-10 | **Hand-derived vectors are laborious** | 3 | 2 | `init` scaffolds; `note` required; `reference` mode labeled; review checklist | Cases are copied from output without review | conformance engineer |
-| R-11 | **Windows encoding** (cp1252) | 3 | 2 | UTF-8 on the wire; prove the worker sets its own stdio encoding (negative control, ADR-0005); windows-latest job; BOM/CRLF fixtures. **Known false green until E-08 lands:** the supervisor injects `PYTHONUTF8`/`PYTHONIOENCODING`, so a worker that only passes because of the injection reports green (issue #1) | A case passes on Linux, fails on Windows; a worker passes in the harness and fails in its host application | conformance engineer |
+| R-11 | **Windows encoding** (cp1252) | 3 | 1 | UTF-8 on the wire; prove the worker sets its own stdio encoding (negative control, ADR-0005); the supervisor no longer injects `PYTHONUTF8`/`PYTHONIOENCODING` (E-08, 2026-12-10, issue #1); windows-latest job; BOM/CRLF fixtures | A case passes on Linux, fails on Windows; a worker passes in the harness and fails in its host application | conformance engineer |
 | R-12 | **License/monetization conflict** | 1 | 2 | MIT core; commercial support/audit is separate; no open-core bait-and-switch | A paid feature is needed to run the demo | orchestrator |
 | R-13 | **Platform risk** if published as a skill/MCP tool | 2 | 2 | Own repo + own CLI; marketplaces are distribution, not the product | A marketplace changes its payout rules | orchestrator |
 | R-14 | **Liability** if used as an audit/certification | 2 | 3 | "Agreement, not correctness"; contract limits liability; no "certified" badge | A client asks for a guarantee | orchestrator |

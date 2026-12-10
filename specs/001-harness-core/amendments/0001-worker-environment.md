@@ -34,6 +34,11 @@ own stdio with the platform default passes on Windows instead of failing.
 > - **Then** doctor reports it as inherited information, without failing
 > - **And** `parity run` still prints every declared override before spawning.
 
+The invariant list grows with the same change: `specs/001-harness-core/spec.md:215` says 11 invariants instead
+of 10, and `docs/robustness.md` gains I-11, *a worker's own I/O encoding is tested, never patched*. The living
+references follow: the README docs index, robustness §11, the open timestamp checklist in `tasks.md`, and the
+`7/7` selftest count in `docs/release-checklist.md` (now `8/8`).
+
 `docs/research/0002-environment-matrix.md:68` ("Force UTF-8 on both sides") is reworded to: *UTF-8 on the wire
 in both directions; the worker's own decoding is its responsibility and is covered by a negative control.*
 
@@ -105,9 +110,9 @@ regression controls that keep it from coming back through the config path. Detai
 | E-07 | T5 example worker green with no injection | `tests/test_supervisor.py` | **done** 2026-12-09 |
 | E-08 | Remove the two `setdefault` calls | `src/parity_harness/supervisor.py:319-320` | **done** 2026-12-10 |
 | E-09 | CHANGELOG + README migration note | `README.md`, `CHANGELOG.md` | **done** 2026-12-10 |
-| E-10 | Risks/traceability/robustness updates | `docs/*.md` | open |
-| E-11 | Evidence section with real command output | `docs/evidence/AC-001-10.md` | open |
-| E-12 | Full suite + demo on Windows and Linux | CI | open |
+| E-10 | Risks/traceability/robustness updates | `docs/*.md` | **done** 2026-12-10 |
+| E-11 | Evidence section with real command output | `docs/evidence/AC-001-10.md` | **done** 2026-12-10 |
+| E-12 | Full suite + demo on Windows and Linux | CI | partial 2026-12-10 — Windows local green (445 passed, selftest 8/8, demo exit 0); Linux waits for the owner's push |
 
 ## 6. Blast radius and rollback
 

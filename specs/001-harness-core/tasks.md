@@ -165,7 +165,7 @@ and SPEC-003 (not written yet).
 - [x] Mutation score for the comparator core is ≥ 80% (gated 97.4%, `docs/evidence/NFR-mutation.md`; gate definition confirmed by the owner 2026-12-01).
 - [x] No flaky test; 100 repeated runs are green without retries on Linux and Windows (GitHub Actions stability run 46780455737 (2026-12-02 UTC, commit 05b1711), T-068).
 - [ ] The library and the CLI produce the same report for the same inputs.
-- [ ] The 10 invariants in `docs/robustness.md` are not violated.
+- [ ] The 11 invariants in `docs/robustness.md` are not violated.
 - [ ] Demo runs on a clean clone, Windows and Linux, in under five minutes.
 - [ ] No paid dependency, no secret, no network required for the core demo.
 - [ ] README quick start matches the real commands.

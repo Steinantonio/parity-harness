@@ -37,6 +37,6 @@ Windows 10.0.19045, Python 3.12.10. Not published.
 - `twine check` passed for both files.
 - Wheel contents: the package and its metadata only.
 - Clean-venv install of the wheel: `parity --version` → `parity-harness 0.1.0.dev0`; `parity selftest` →
-  `selftest: 7/7 fixtures behaved as expected`; `parity init` → `parity run --yes` OK; `parity mutant --yes` OK;
+  `selftest: 8/8 fixtures behaved as expected`; `parity init` → `parity run --yes` OK; `parity mutant --yes` OK;
   `parity doctor --config` resolves both workers.
 - PyPI name `parity-harness`: HTTP 404 on 2026-12-01.

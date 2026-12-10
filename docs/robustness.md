@@ -18,7 +18,7 @@
   silent pass.
 - **Provable.** The harness has its own self-test, mutation score and cross-platform matrix.
 
-## 2. The 10 invariants
+## 2. The 11 invariants
 
 These are not features. They are conditions the CLI must never violate.
 
@@ -34,6 +34,7 @@ These are not features. They are conditions the CLI must never violate.
 | I-08 | Never treat a harness bug as a divergence | Diagnosis | exit `4` vs `1` |
 | I-09 | Never compare floats without explicit tolerance or ordering | False positive | property test |
 | I-10 | Never merge a comparator without a mutant test | False green | mutation score |
+| I-11 | Never patch a worker's own I/O encoding; test it instead | False green on one OS | `tests/test_supervisor.py::test_worker_env_is_inherited_plus_overrides`, `test_naive_worker_fails_unicode_when_env_is_not_forced`; selftest `worker-encoding-not-forced` (2026-12-10) |
 
 ## 3. The robustness stack
 
@@ -105,8 +106,8 @@ wrong” and “the harness is wrong”. Collapsing them is how trust is lost.
 
 ## 7. Self-proof policy
 
-- **`parity selftest`** runs known-pass, known-fail, mutant, timeout, bad-JSON, out-of-order and
-  version-mismatch fixtures; it is part of CI, not optional.
+- **`parity selftest`** runs known-pass, known-fail, mutant, timeout, bad-JSON, out-of-order,
+  version-mismatch and worker-encoding-not-forced fixtures; it is part of CI, not optional.
 - **Mutation score** for the comparator core is ≥ 80%; below that, the PR does not merge.
 - **No flaky tests.** A test that fails intermittently is fixed or removed, never retried into green.
 - **Cross-platform.** The same suite produces the same report on Windows and Linux, twice in a row.
@@ -172,7 +173,7 @@ The detailed plan is in [`docs/waves.md`](waves.md).
 
 ## 11. Next steps
 
-1. Freeze the 10 invariants as acceptance criteria before code.
+1. Freeze the 11 invariants as acceptance criteria before code.
 2. Define the error taxonomy and exit codes, with one test per code.
 3. Build the `selftest` fixture repository.
 4. Implement the supervisor: timeout, kill tree, stderr tail, max payload.

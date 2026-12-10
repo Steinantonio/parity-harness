@@ -212,7 +212,8 @@ See [`docs/glossary.md`](../../docs/glossary.md). Key terms: **contract**, **wor
 - A `reference` or `llm` expectation (generated from an implementation or proposed by a model) is labeled,
   requires `reviewedBy`, and is never the default.
 - A green run is only valid if the mutant suite has been run at least once for the comparators in use.
-- The 10 invariants in `docs/robustness.md` are part of this spec, not advice.
+- The 11 invariants in `docs/robustness.md` are part of this spec, not advice. I-11 (a worker's own I/O
+  encoding is tested, never patched) comes from `specs/001-harness-core/amendments/0001-worker-environment.md`.
 - Exit `4` is reserved for internal harness errors; it is never used for a user divergence.
 - The CLI and the library must produce the same report for the same inputs.
 - The harness's own test suite must be deterministic. A flaky test is a bug; a retry that hides it is not a
