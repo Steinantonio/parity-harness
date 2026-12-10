@@ -43,7 +43,7 @@ def test_mutant_example(capsys: pytest.CaptureFixture[str]) -> None:
 def test_selftest_command(capsys: pytest.CaptureFixture[str]) -> None:
     code = main(["selftest"])
     out = capsys.readouterr().out
-    assert "7/7 fixtures behaved as expected" in out
+    assert "8/8 fixtures behaved as expected" in out
     assert code == 0
 
 
@@ -537,6 +537,22 @@ def test_doctor_console_encoding_is_informational(
     assert code == 0
     assert "INFO console encoding:" in out
     assert "stdout-utf8" not in out
+
+
+def test_doctor_reports_inherited_encoding_vars(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PYTHONUTF8", "1")
+    monkeypatch.setenv("PYTHONIOENCODING", "cp1252")
+    assert main(["doctor"]) == 0
+    out = capsys.readouterr().out
+    assert "INFO inherited encoding env: PYTHONUTF8=1 PYTHONIOENCODING=cp1252" in out
+
+    for name in ("PYTHONUTF8", "PYTHONIOENCODING"):
+        monkeypatch.delenv(name, raising=False)
+    assert main(["doctor"]) == 0
+    out = capsys.readouterr().out
+    assert "INFO inherited encoding env: none" in out
 
 
 def _worker_env_config(tmp_path: Path) -> Path:

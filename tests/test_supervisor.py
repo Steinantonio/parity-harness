@@ -472,3 +472,77 @@ def test_max_payload_above_the_cap_is_rejected() -> None:
     with pytest.raises(ParityError) as exc:
         ProcessWorker(config, max_payload=supervisor.MAX_PAYLOAD_CAP + 1)
     assert exc.value.code == ErrorCode.CONFIG
+
+
+# -- Worker environment fidelity (ADR 0005, AC-001-10) --------------------------
+
+
+def worker_encoding_env(worker: ProcessWorker) -> object:
+    worker.describe()
+    return worker.run(sample_case())
+
+
+def test_worker_env_is_inherited_plus_overrides(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("PYTHONUTF8", "PYTHONIOENCODING"):
+        monkeypatch.delenv(name, raising=False)
+    worker = mode_worker(tmp_path, "env")
+    try:
+        assert worker_encoding_env(worker) == {"PYTHONUTF8": None, "PYTHONIOENCODING": None}
+    finally:
+        worker.close()
+
+    monkeypatch.setenv("PYTHONUTF8", "1")
+    monkeypatch.setenv("PYTHONIOENCODING", "utf-8")
+    worker = mode_worker(tmp_path, "env")
+    try:
+        assert worker_encoding_env(worker) == {"PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+    finally:
+        worker.close()
+
+    worker = mode_worker(tmp_path, "env", PYTHONUTF8="0", PYTHONIOENCODING="cp1252")
+    try:
+        assert worker_encoding_env(worker) == {"PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1252"}
+    finally:
+        worker.close()
+
+
+def test_naive_worker_fails_unicode_when_env_is_not_forced() -> None:
+    # The broken environment is declared in the config, never taken from the ambient shell:
+    # on a UTF-8 locale an ambient-only control would silently test nothing.
+    config = WorkerConfig(
+        id="naive",
+        command=(sys.executable, str(FIXTURES / "naive_encoding_worker.py")),
+        timeout=5,
+        env={"PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"},
+    )
+    worker = ProcessWorker(config, base_dir=FIXTURES)
+    try:
+        worker.describe()
+        try:
+            output = worker.run(sample_case())
+        except ParityError as exc:
+            assert exc.code in {ErrorCode.PROTOCOL, ErrorCode.WORKER}, exc.code
+        else:
+            assert output != ["ação", "crédito"], (
+                "the harness rescued a worker that never set its encoding"
+            )
+    finally:
+        worker.close()
+
+
+def test_example_worker_still_passes_after_removing_injection() -> None:
+    # Same hostile environment that breaks the naive worker: the example worker sets its own
+    # stdio encoding and must stay green without the harness injecting anything.
+    config = WorkerConfig(
+        id="py",
+        command=(sys.executable, str(ROOT / "examples" / "tokenizer" / "workers" / "python" / "worker.py")),
+        timeout=5,
+        env={"PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"},
+    )
+    worker = ProcessWorker(config, base_dir=ROOT)
+    try:
+        assert worker_encoding_env(worker) == ["ação", "crédito"]
+    finally:
+        worker.close()

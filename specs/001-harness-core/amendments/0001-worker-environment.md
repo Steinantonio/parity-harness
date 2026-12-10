@@ -52,6 +52,12 @@ is already UTF-8, so an ambient-only negative control would silently test nothin
 and `scripts/demo.sh:23-24` export the variables for the harness process, and workers inherit them; the
 fixtures must therefore declare `env` explicitly.
 
+**Observed red at E-03…E-07 (2026-12-09):** T1 and T3 fail before E-08; T2 and T4 pass, because an explicit
+`env` override already wins over `setdefault`, and forcing the environment through config is exactly what makes
+them deterministic on both OSes. T1 is the test that observes the injection; T2/T4 are the deterministic
+regression controls that keep it from coming back through the config path. Detail and output:
+`docs/evidence/AC-001-10.md`.
+
 ## 4. Implementation plan in waves
 
 ### W1 — Documentation and approval (no code)
@@ -91,12 +97,12 @@ fixtures must therefore declare `env` explicitly.
 | # | Task | Files | Status |
 |---|---|---|---|
 | E-01 | Accept ADR 0005 / this amendment | `docs/adr/0005-*.md` | **done** 2026-12-09 |
-| E-02 | Add naive-encoding fixture worker | `tests/fixtures/naive_encoding_worker.py` | open |
-| E-03 | T1 env inheritance + override precedence | `tests/test_supervisor.py` | open |
-| E-04 | T2 broken worker fails on a non-ASCII case | `tests/test_supervisor.py` | open |
-| E-05 | T3 doctor informational line | `tests/test_cli.py`, `src/parity_harness/cli.py` | open |
-| E-06 | T4 selftest fixture expecting failure | `src/parity_harness/selftest.py` | open |
-| E-07 | T5 example worker green with no injection | `tests/test_supervisor.py` | open |
+| E-02 | Add naive-encoding fixture worker | `tests/fixtures/naive_encoding_worker.py` | **done** 2026-12-09 |
+| E-03 | T1 env inheritance + override precedence | `tests/test_supervisor.py` | **done** 2026-12-09 (red) |
+| E-04 | T2 broken worker fails on a non-ASCII case | `tests/test_supervisor.py` | **done** 2026-12-09 |
+| E-05 | T3 doctor informational line | `tests/test_cli.py`, `src/parity_harness/cli.py` | open — test red, line pending in W3 |
+| E-06 | T4 selftest fixture expecting failure | `src/parity_harness/selftest.py` | **done** 2026-12-09 |
+| E-07 | T5 example worker green with no injection | `tests/test_supervisor.py` | **done** 2026-12-09 |
 | E-08 | Remove the two `setdefault` calls | `src/parity_harness/supervisor.py:319-320` | open |
 | E-09 | CHANGELOG + README migration note | `README.md`, `CHANGELOG.md` | open |
 | E-10 | Risks/traceability/robustness updates | `docs/*.md` | open |

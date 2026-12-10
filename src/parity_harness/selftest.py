@@ -15,6 +15,7 @@ from __future__ import annotations
 import sys
 import tempfile
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -67,8 +68,7 @@ __RUN__
 
 
 def main():
-    sys.stdin.reconfigure(encoding="utf-8")
-    sys.stdout.reconfigure(encoding="utf-8")
+__STDIO_ENCODING__
     for line in sys.stdin:
         line = line.strip()
         if not line:
@@ -84,25 +84,33 @@ if __name__ == "__main__":
     main()
 '''
 
-_WORKER_SOURCES: dict[str, tuple[str, int, str]] = {
-    "pass.py": ("pass", 1, ""),
+_STDIO_ENCODING = '    sys.stdin.reconfigure(encoding="utf-8")\n    sys.stdout.reconfigure(encoding="utf-8")'
+
+_WORKER_SOURCES: dict[str, tuple[str, int, str, str]] = {
+    "pass.py": ("pass", 1, "", _STDIO_ENCODING),
     "fail.py": (
         "fail",
         1,
         '    return {"id": request["id"], "ok": True, "output": ["wrong"]}',
+        _STDIO_ENCODING,
     ),
-    "sleep.py": ("sleep", 1, "    time.sleep(5)"),
+    "sleep.py": ("sleep", 1, "    time.sleep(5)", _STDIO_ENCODING),
     "bad_json.py": (
         "bad-json",
         1,
         '    sys.stdout.write("not json\\n")\n    sys.stdout.flush()\n    return None',
+        _STDIO_ENCODING,
     ),
     "out_of_order.py": (
         "out-of-order",
         1,
         '    return {"id": str(int(request["id"]) + 99), "ok": True, "output": ["late"]}',
+        _STDIO_ENCODING,
     ),
-    "version_two.py": ("version-two", 2, ""),
+    "version_two.py": ("version-two", 2, "", _STDIO_ENCODING),
+    # Negative control for AC-001-10: never sets its own stdio encoding, so the harness
+    # must let it fail instead of injecting PYTHONUTF8/PYTHONIOENCODING (ADR 0005).
+    "naive.py": ("naive", 1, "", ""),
 }
 
 def _case_file(config: Config) -> CaseFile:
@@ -166,11 +174,12 @@ def _expect(condition: bool, message: str) -> None:
 
 
 def _write_sources(directory: Path) -> None:
-    for filename, (name, version, run_body) in _WORKER_SOURCES.items():
+    for filename, (name, version, run_body, stdio_encoding) in _WORKER_SOURCES.items():
         source = (
             _WORKER_TEMPLATE.replace("__NAME__", name)
             .replace("__VERSION__", str(version))
             .replace("__RUN__", run_body)
+            .replace("__STDIO_ENCODING__", stdio_encoding)
         )
         (directory / filename).write_text(source, encoding="utf-8")
 
@@ -187,12 +196,17 @@ def _make_config(directory: Path, workers: tuple[WorkerConfig, ...]) -> Config:
 
 
 def _single_worker(
-    directory: Path, filename: str, *, timeout: float = 5.0
+    directory: Path,
+    filename: str,
+    *,
+    timeout: float = 5.0,
+    env: Mapping[str, str] | None = None,
 ) -> tuple[Config, ProcessWorker]:
     worker_config = WorkerConfig(
         id="selftest",
         command=(sys.executable, str(directory / filename)),
         timeout=timeout,
+        env=env or {},
     )
     config = _make_config(directory, (worker_config,))
     return config, ProcessWorker(worker_config, base_dir=directory)
@@ -322,6 +336,30 @@ def _fixture_version_mismatch(directory: Path) -> str:
     return "contractVersion 2 rejected before any case, exit 3"
 
 
+def _fixture_worker_encoding_not_forced(directory: Path) -> str:
+    # The broken environment comes from the config, never from the ambient shell: an
+    # ambient-only control passes vacuously on a UTF-8 locale (amendment 0001, §3).
+    config, worker = _single_worker(
+        directory,
+        "naive.py",
+        env={"PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"},
+    )
+    try:
+        report = run_suite(config, _case_file(config), [worker], fail_fast=False)
+    finally:
+        worker.close()
+    _expect(not report.ok, "a worker that never set its stdio encoding passed the suite")
+    _expect(report.exit_code == 2, f"expected exit 2, got {report.exit_code}")
+    _expect(
+        any(
+            comparison.status == "diverged" or comparison.error_code == "E_PROTOCOL"
+            for comparison in report.comparisons
+        ),
+        "the failure is neither a divergence nor E_PROTOCOL",
+    )
+    return "worker without its own stdio encoding rejected, exit 2"
+
+
 _FIXTURES = (
     ("known-pass", _fixture_known_pass),
     ("known-fail", _fixture_known_fail),
@@ -330,6 +368,7 @@ _FIXTURES = (
     ("bad-json", _fixture_bad_json),
     ("out-of-order", _fixture_out_of_order),
     ("version-mismatch", _fixture_version_mismatch),
+    ("worker-encoding-not-forced", _fixture_worker_encoding_not_forced),
 )
 
 

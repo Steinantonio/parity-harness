@@ -14,6 +14,7 @@ import time
 MODE = os.environ.get("PARITY_FIXTURE_MODE", "ok")
 LOG = os.environ.get("PARITY_FIXTURE_LOG")
 OUT = sys.stdout.buffer
+ENV_KEYS = ("PYTHONUTF8", "PYTHONIOENCODING")
 
 
 def log(text):
@@ -50,6 +51,8 @@ for line in sys.stdin:
         continue
     if MODE == "ok":
         reply(request, request["case"]["input"])
+    elif MODE == "env":
+        reply(request, {key: os.environ.get(key) for key in ENV_KEYS})
     elif MODE == "hang":
         time.sleep(30)
     elif MODE == "hang_once":

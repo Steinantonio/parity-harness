@@ -14,8 +14,9 @@ def test_selftest_is_green() -> None:
         "bad-json",
         "out-of-order",
         "version-mismatch",
+        "worker-encoding-not-forced",
     ):
         assert f"OK   {name}" in text
-    assert "7/7 fixtures behaved as expected" in text
+    assert "8/8 fixtures behaved as expected" in text
     assert report.ok
     assert report.exit_code == 0
