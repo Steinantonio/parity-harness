@@ -1,0 +1,123 @@
+# Amendment 0001 — Worker environment fidelity (proposed)
+
+- **Status:** Proposed — blocks the re-opening of AC-001-10; needs the owner's approval before code
+- **Date:** 2026-12-09
+- **Base spec:** `specs/001-harness-core/spec.md` (approved)
+- **ADR:** `docs/adr/0005-worker-environment-fidelity.md`
+- **Trigger:** a real defect in a production voice pipeline (Node writes UTF-8, Python worker reads cp1252),
+  reproduced against this harness with `exit 0`
+
+## 1. The problem in one sentence
+
+`supervisor.py:319-320` sets `PYTHONUTF8` and `PYTHONIOENCODING` for every worker, so a worker that decodes its
+own stdio with the platform default passes on Windows instead of failing.
+
+## 2. Spec delta (proposed replacement text)
+
+> ### AC-001-10 (amended) — UTF-8 is a wire guarantee; the worker owns its own encoding
+>
+> - **Given** a case with `Ação`, `straße`, Turkish `I/ı`, an emoji and CRLF line endings
+> - **When** the suite runs on Windows and Linux
+> - **Then** token lists and reports are identical
+> - **And** the harness writes UTF-8 bytes and decodes worker stdout as strict UTF-8, reporting invalid bytes
+>   as `E_PROTOCOL`
+> - **And** the harness never adds a runtime-specific variable (such as `PYTHONUTF8` or `PYTHONIOENCODING`)
+>   to a worker environment; the worker gets the harness environment plus the `env` overrides declared in
+>   `parity.yaml`, and nothing else
+> - **And** a worker that decodes its stdio with the platform default *fails* a non-ASCII case instead of
+>   passing because the harness set the encoding for it (negative control)
+>
+> ### AC-001-10b (new) — the environment a worker will see is inspectable
+>
+> - **Given** `parity doctor --config parity.yaml`
+> - **When** the operator's environment already exports `PYTHONUTF8` or `PYTHONIOENCODING`
+> - **Then** doctor reports it as inherited information, without failing
+> - **And** `parity run` still prints every declared override before spawning.
+
+`docs/research/0002-environment-matrix.md:68` ("Force UTF-8 on both sides") is reworded to: *UTF-8 on the wire
+in both directions; the worker's own decoding is its responsibility and is covered by a negative control.*
+
+## 3. Test plan — red first
+
+| # | Test | Where | Asserts |
+|---|---|---|---|
+| T1 | `test_worker_env_is_inherited_plus_overrides` | `tests/test_supervisor.py` | A worker that echoes `os.environ` sees `PYTHONUTF8`/`PYTHONIOENCODING` only when the harness process had them; a `WorkerConfig.env` override wins over an inherited value |
+| T2 | `test_naive_worker_fails_unicode_when_env_is_not_forced` | `tests/test_supervisor.py` | `tests/fixtures/naive_encoding_worker.py` (no `reconfigure`) launched with `env={"PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}` does **not** return `["ação","crédito"]`; the failure is a divergence or `E_PROTOCOL`, never `OK` |
+| T3 | `test_doctor_reports_inherited_encoding_vars` | `tests/test_cli.py` | The doctor line is informational; exit code stays `0` |
+| T4 | selftest fixture `worker-encoding-not-forced` | `src/parity_harness/selftest.py` | Runs a generated naive worker and expects **failure**; a green result is a harness bug (exit 4) |
+| T5 | `test_example_worker_still_passes_after_removing_injection` | `tests/test_supervisor.py` | The shipped example worker keeps its own `reconfigure` and stays green with no injected env |
+
+T2 and T4 must force the broken environment through config, not through the ambient shell: on Linux the locale
+is already UTF-8, so an ambient-only negative control would silently test nothing. `scripts/demo.ps1:37-38`
+and `scripts/demo.sh:23-24` export the variables for the harness process, and workers inherit them; the
+fixtures must therefore declare `env` explicitly.
+
+## 4. Implementation plan in waves
+
+### W1 — Documentation and approval (no code)
+
+- ADR 0005 accepted by the owner; this amendment approved.
+- `docs/risks.md` R-11 mitigation changes from "Force UTF-8" to "prove the worker sets it itself; negative
+  control in CI".
+- Exit: owner approval recorded in the ADR status line.
+
+### W2 — Red tests and fixtures
+
+- Add `tests/fixtures/naive_encoding_worker.py` (a copy of the example worker without lines 53-54).
+- Write T1–T5; run them and capture the expected failures (T1, T2, T4 fail; T3, T5 pass).
+- Exit: red for the right reason, captured in `docs/evidence/`.
+
+### W3 — Minimal implementation
+
+- Delete `supervisor.py:319-320`.
+- Add the doctor informational line (inherited encoding variables) — `src/parity_harness/cli.py`.
+- CHANGELOG entry + migration note in the README: a Python worker must call
+  `sys.stdin.reconfigure(encoding="utf-8")` and `sys.stdout.reconfigure(encoding="utf-8")`, the same two lines
+  the scaffolds already generate (`scaffold.py:153-154`, `selftest.py:70-71`).
+- Exit: T1–T5 green locally on Windows and Linux.
+
+### W4 — Evidence and closure
+
+- `docs/evidence/AC-001-10.md`: new section with the before/after table (exit `0` vs `E_PROTOCOL`) and the
+  negative-control output.
+- `docs/traceability.md`: map the amended AC.
+- `docs/robustness.md`: add an invariant "a worker's own I/O encoding is tested, never patched".
+- CI: the `windows-latest` job is the one that proves it; leave the `posix` job unchanged and confirm the
+  negative control is deterministic on both through the declared `env`.
+- Exit: full `pytest`, `parity selftest`, the demo and the mutation gate green on both OSes.
+
+## 5. Task list
+
+| # | Task | Files | Status |
+|---|---|---|---|
+| E-01 | Accept ADR 0005 / this amendment | `docs/adr/0005-*.md` | open |
+| E-02 | Add naive-encoding fixture worker | `tests/fixtures/naive_encoding_worker.py` | open |
+| E-03 | T1 env inheritance + override precedence | `tests/test_supervisor.py` | open |
+| E-04 | T2 broken worker fails on a non-ASCII case | `tests/test_supervisor.py` | open |
+| E-05 | T3 doctor informational line | `tests/test_cli.py`, `src/parity_harness/cli.py` | open |
+| E-06 | T4 selftest fixture expecting failure | `src/parity_harness/selftest.py` | open |
+| E-07 | T5 example worker green with no injection | `tests/test_supervisor.py` | open |
+| E-08 | Remove the two `setdefault` calls | `src/parity_harness/supervisor.py:319-320` | open |
+| E-09 | CHANGELOG + README migration note | `README.md`, `CHANGELOG.md` | open |
+| E-10 | Risks/traceability/robustness updates | `docs/*.md` | open |
+| E-11 | Evidence section with real command output | `docs/evidence/AC-001-10.md` | open |
+| E-12 | Full suite + demo on Windows and Linux | CI | open |
+
+## 6. Blast radius and rollback
+
+- **Affected:** only workers that depend on the injected variables, i.e. Python workers that never set their
+  own encoding. The shipped example, every scaffolded worker and every selftest fixture already set it.
+- **Not affected:** the protocol, comparators, report formats, exit codes, `gate` and `mutant` (same supervisor,
+  so they change together — expected).
+- **Rollback:** restore the two lines; the suite returns to its previous state. No data or contract migration.
+- **Cost estimate:** two-line core change, one CLI line, one fixture, five tests, four docs. Half a day, one
+  commit per wave.
+
+## 7. Open questions for the owner
+
+1. Should `parity doctor` *fail* when the operator's locale is not UTF-8? Recommendation: no — the worker may
+   set its own encoding; a warning is enough, and a hard failure would block a legitimate setup.
+2. Is a breaking change acceptable in 0.1.x, or does it wait for 0.2? Recommendation: now, while there are no
+   external workers; it is cheaper than shipping the false green and retracting a claim later.
+3. If a future `--windows-ci` matrix includes a cp1252-locale runner, keep the config-forced negative control
+   anyway: it is deterministic and does not depend on the runner image.
