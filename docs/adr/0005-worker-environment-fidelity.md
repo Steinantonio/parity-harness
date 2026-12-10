@@ -1,7 +1,7 @@
 # ADR 0005 — Worker environment fidelity: the harness must not fix the worker
 
-- **Status:** Proposed
-- **Date:** 2026-12-09
+- **Status:** Accepted
+- **Date:** 2026-12-09 (proposed and accepted the same day)
 - **Deciders:** repo owner
 - **Contract impact:** amends AC-001-10; changes the default worker environment; no change to the NDJSON
   protocol or to comparator semantics
@@ -97,3 +97,26 @@ guarantee extended past its boundary.
 - `docs/risks.md` R-11 wording changes from "Force UTF-8" to "prove the worker sets it itself" once this ADR
   is accepted.
 - `AC-001-10` is rewritten; `docs/evidence/AC-001-10.md` gains a section for the negative control.
+
+## Decision record (owner, 2026-12-09)
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Does `parity doctor` fail when the operator's locale is not UTF-8? | **No.** Informational line only: the worker may set its own encoding, and a hard failure would block a legitimate setup (AC-001-10b) |
+| 2 | Breaking change in 0.1.x or wait for 0.2? | **Now, in 0.1.x.** There is no external worker to migrate; shipping the false green and retracting the claim later is more expensive |
+| 3 | Is the blast radius acceptable? | **Yes**, including third-party Python workers that rely on the injected variable: they must add the two `reconfigure` lines the scaffolds already generate |
+
+### Blast radius (recorded for the release note)
+
+- **Workers that change behavior:** only ones that depend on `PYTHONUTF8`/`PYTHONIOENCODING` being injected —
+  in practice Python workers that never set their own stdio encoding. The shipped example
+  (`examples/tokenizer/workers/python/worker.py:53-54`), every worker from `parity init`
+  (`scaffold.py:153-154`) and every selftest fixture (`selftest.py:70-71`) already set it and keep passing.
+- **Unchanged:** NDJSON protocol, request ids and ordering, comparators, `mask`, report formats (text, JSON,
+  JUnit, SARIF), exit codes `0/1/2/3/4`, config schema, fingerprints.
+- **Changes together because it shares the supervisor:** `run`, `gate`, `mutant`, and the library `run()`.
+- **Operator-visible:** a Python worker that used to pass may now fail on a cp1252 system, with the worker's
+  own decode error surfaced instead of hidden. `python -X utf8` or the two `reconfigure` lines are the fixes.
+- **Not in scope:** the harness's own stdout/stderr forcing (`cli.py:48`) stays; it is the harness's output,
+  not the worker's.
+- **Rollback:** restore the two `setdefault` calls; no data or contract migration.

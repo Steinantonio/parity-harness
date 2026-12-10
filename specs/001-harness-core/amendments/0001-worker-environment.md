@@ -1,6 +1,6 @@
-# Amendment 0001 — Worker environment fidelity (proposed)
+# Amendment 0001 — Worker environment fidelity
 
-- **Status:** Proposed — blocks the re-opening of AC-001-10; needs the owner's approval before code
+- **Status:** Approved (owner, 2026-12-09) — W1 closed; implementation may start at E-02
 - **Date:** 2026-12-09
 - **Base spec:** `specs/001-harness-core/spec.md` (approved)
 - **ADR:** `docs/adr/0005-worker-environment-fidelity.md`
@@ -90,7 +90,7 @@ fixtures must therefore declare `env` explicitly.
 
 | # | Task | Files | Status |
 |---|---|---|---|
-| E-01 | Accept ADR 0005 / this amendment | `docs/adr/0005-*.md` | open |
+| E-01 | Accept ADR 0005 / this amendment | `docs/adr/0005-*.md` | **done** 2026-12-09 |
 | E-02 | Add naive-encoding fixture worker | `tests/fixtures/naive_encoding_worker.py` | open |
 | E-03 | T1 env inheritance + override precedence | `tests/test_supervisor.py` | open |
 | E-04 | T2 broken worker fails on a non-ASCII case | `tests/test_supervisor.py` | open |
@@ -106,18 +106,25 @@ fixtures must therefore declare `env` explicitly.
 ## 6. Blast radius and rollback
 
 - **Affected:** only workers that depend on the injected variables, i.e. Python workers that never set their
-  own encoding. The shipped example, every scaffolded worker and every selftest fixture already set it.
-- **Not affected:** the protocol, comparators, report formats, exit codes, `gate` and `mutant` (same supervisor,
-  so they change together — expected).
+  own encoding. The shipped example, every scaffolded worker and every selftest fixture already set it. This
+  includes third-party Python workers built against 0.1.0: they must add the two `reconfigure` lines (owner
+  decision of 2026-12-09).
+- **Not affected:** the NDJSON protocol, request ids and ordering, comparators, `mask`, report formats, exit
+  codes, config schema and fingerprints.
+- **Changes together, because it shares the supervisor:** `run`, `gate`, `mutant` and the library `run()`.
+- **Not in scope:** the harness's own stdout/stderr forcing (`cli.py:48`); that is the harness's output, not the
+  worker's.
 - **Rollback:** restore the two lines; the suite returns to its previous state. No data or contract migration.
 - **Cost estimate:** two-line core change, one CLI line, one fixture, five tests, four docs. Half a day, one
   commit per wave.
 
-## 7. Open questions for the owner
+## 7. Owner decisions (2026-12-09)
 
-1. Should `parity doctor` *fail* when the operator's locale is not UTF-8? Recommendation: no — the worker may
-   set its own encoding; a warning is enough, and a hard failure would block a legitimate setup.
-2. Is a breaking change acceptable in 0.1.x, or does it wait for 0.2? Recommendation: now, while there are no
-   external workers; it is cheaper than shipping the false green and retracting a claim later.
-3. If a future `--windows-ci` matrix includes a cp1252-locale runner, keep the config-forced negative control
-   anyway: it is deterministic and does not depend on the runner image.
+| # | Question | Decision |
+|---|---|---|
+| 1 | Should `parity doctor` *fail* when the operator's locale is not UTF-8? | **No.** Informational line; the worker may set its own encoding and a hard failure blocks a legitimate setup |
+| 2 | Breaking change now in 0.1.x, or wait for 0.2? | **Now**, in 0.1.x — no external worker to migrate yet, and retracting a claim later costs more |
+| 3 | Is the blast radius acceptable, including third-party workers? | **Yes**, confirmed. The two `reconfigure` lines (or `python -X utf8`) are the migration |
+
+4. If a future CI matrix includes a cp1252-locale runner, keep the config-forced negative control anyway: it is
+   deterministic and does not depend on the runner image.
